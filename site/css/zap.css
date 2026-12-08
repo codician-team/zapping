@@ -139,15 +139,29 @@ b, strong { font-weight: 650; }
 .live.off { color: var(--rose); border-color: var(--rose); }
 
 /* ------------------------------------------------ type */
-.display { font: 500 clamp(2.7rem, 8.4vw, 7.6rem)/0.92 var(--display); letter-spacing: -0.035em; font-variation-settings: "opsz" 96; }
+/* Bodoni Moda and Newsreader carry an optical-size axis. With
+   font-optical-sizing: auto (set on body) each heading uses the design
+   drawn for the size it is shown at: hairlines stay whole on a phone and
+   reach full contrast only on large desktop headlines. Never pin "opsz"
+   to a large value: at phone sizes its hairlines break up. */
+.display { font: 500 clamp(2.7rem, 8.4vw, 7.6rem)/0.92 var(--display); letter-spacing: -0.035em; }
 .display em { font-style: italic; font-weight: 400; letter-spacing: -0.02em; }
-.h2 { font: 500 clamp(1.9rem, 4.6vw, 3.9rem)/0.98 var(--display); letter-spacing: -0.028em; font-variation-settings: "opsz" 72; }
+.h2 { font: 500 clamp(1.9rem, 4.6vw, 3.9rem)/0.98 var(--display); letter-spacing: -0.028em; }
 .h2 em { font-style: italic; font-weight: 400; }
 .h3 { font: 600 1.28rem/1.2 var(--text); letter-spacing: -0.012em; }
 .lede { font-size: clamp(1.16rem, 1.3vw + 0.86rem, 1.56rem); line-height: 1.36; max-width: 38ch; font-weight: 400; letter-spacing: -0.005em; }
 .prose { max-width: var(--measure); display: grid; gap: 1em; }
 .muted { color: var(--ink-soft); }
-.numeral { font: 400 clamp(3rem, 9vw, 8rem)/0.82 var(--display); letter-spacing: -0.05em; font-variant-numeric: lining-nums tabular-nums; font-variation-settings: "opsz" 96; }
+.numeral { font: 400 clamp(3rem, 9vw, 8rem)/0.82 var(--display); letter-spacing: -0.05em; font-variant-numeric: lining-nums tabular-nums; }
+/* Tight tracking suits big desktop headlines; at phone sizes the letters
+   would touch, so it opens up. */
+@media (max-width: 700px) {
+  .display { letter-spacing: -0.02em; }
+  .h2 { letter-spacing: -0.012em; line-height: 1.04; }
+  .numeral { letter-spacing: -0.025em; }
+  .verdict, .doc article h1 { letter-spacing: -0.015em; }
+  footer.foot .big { letter-spacing: -0.025em; }
+}
 
 /* ------------------------------------------------ sections */
 section, .band { padding: clamp(44px, 8vw, 118px) var(--gutter); position: relative; }
@@ -215,7 +229,7 @@ section, .band { padding: clamp(44px, 8vw, 118px) var(--gutter); position: relat
 
 .note canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .note::before { content: ""; position: absolute; inset: 5px; border: 1px solid var(--line-strong); border-radius: 2px; pointer-events: none; }
-.note .denom { position: absolute; left: 7cqw; bottom: 3cqw; font: 500 30cqw/0.8 var(--display); letter-spacing: -0.06em; font-variation-settings: "opsz" 96; }
+.note .denom { position: absolute; left: 7cqw; bottom: 3cqw; font: 500 30cqw/0.8 var(--display); letter-spacing: -0.06em; }
 .note .unit { position: absolute; left: 7.4cqw; top: 6cqw; font: 600 2.5cqw/1 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; }
 .note .sn { position: absolute; right: 6cqw; top: 6cqw; font: 500 2.5cqw/1 var(--mono); letter-spacing: 0.1em; color: var(--ink-soft); }
 .note .pos { position: absolute; right: 6cqw; bottom: 4.5cqw; font: 500 2.3cqw/1.4 var(--mono); letter-spacing: 0.1em; text-align: right; text-transform: uppercase; color: var(--ink-soft); }
@@ -320,7 +334,7 @@ dialog form, dialog .stack { display: grid; gap: 18px; }
 /* sections inside a document are plain groupings: without this they would
    inherit the large padding that page-level sections use */
 .doc article section { padding: 0; }
-.doc article h1 { font: 500 clamp(2.2rem, 5.4vw, 4.2rem)/0.98 var(--display); letter-spacing: -0.03em; margin-bottom: 0.5em; font-variation-settings: "opsz" 72; }
+.doc article h1 { font: 500 clamp(2.2rem, 5.4vw, 4.2rem)/0.98 var(--display); letter-spacing: -0.03em; margin-bottom: 0.5em; }
 .doc article h2 { font: 500 clamp(1.5rem, 2.6vw, 2.15rem)/1.08 var(--display); letter-spacing: -0.02em; margin: 2.3em 0 0.6em; padding-top: 0.9em; border-top: 1px solid var(--line-strong); scroll-margin-top: 18px; }
 .doc article h3 { font: 650 1.16rem/1.25 var(--text); margin: 1.8em 0 0.5em; }
 .doc article p, .doc article li { margin: 0 0 0.85em; }
