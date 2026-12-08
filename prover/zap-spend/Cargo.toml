@@ -1,0 +1,57 @@
+[package]
+name = "zap-spend"
+description = "Zero-knowledge spend proof for the Zapping keyless mint (Plonky3, SHA-256 only)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = ["prover"]
+# Trace generation and proving. Needs OS entropy (getrandom).
+prover = ["dep:getrandom"]
+# Multi-threaded proving (native only).
+parallel = ["p3-maybe-rayon/parallel", "p3-uni-stark/parallel", "p3-fri/parallel", "p3-merkle-tree/parallel", "p3-dft/parallel"]
+# Use crypto.getRandomValues on wasm32-unknown-unknown.
+wasm-js = ["prover", "getrandom/wasm_js"]
+# JSON parsing for the WebAssembly bindings.
+json = ["dep:serde_json"]
+# Test-only: lets tests switch constraint families off to show each one is needed.
+# Never enable this in a build that verifies real proofs.
+constraint-toggles = []
+
+[dependencies]
+p3-air.workspace = true
+p3-baby-bear.workspace = true
+p3-challenger.workspace = true
+p3-commit.workspace = true
+p3-dft.workspace = true
+p3-field.workspace = true
+p3-fri.workspace = true
+p3-matrix.workspace = true
+p3-maybe-rayon.workspace = true
+p3-merkle-tree.workspace = true
+p3-sha256.workspace = true
+p3-symmetric.workspace = true
+p3-uni-stark.workspace = true
+rand.workspace = true
+postcard.workspace = true
+serde.workspace = true
+sha2.workspace = true
+getrandom = { workspace = true, optional = true }
+serde_json = { version = "1", default-features = false, features = ["alloc"], optional = true }
+
+[dev-dependencies]
+rand = { version = "0.10.4", features = ["chacha", "std", "std_rng"] }
+p3-security = "=0.8.0"
+tracing = "0.1"
+serde_json = "1"
+tracing-subscriber = { version = "0.3", features = ["fmt"] }
+
+[[test]]
+name = "mutants"
+required-features = ["constraint-toggles"]

@@ -1,0 +1,29 @@
+name: Bug report
+description: Something in the mint, the wallet, the app or the site does not work as it should.
+labels: ["bug", "status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for reporting. **Security problems go to the Security tab, not here.**"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Mint, Wallet, App, Audit, Use-case demos, Website, Whitepaper, Other]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open zapp.ing/play\n2. …"
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: "iPhone 16, Safari, installed app"

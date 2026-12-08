@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zapping wallet · private ecash in your browser, on test sats</title>
+<meta name="description" content="Pay in and out over Lightning, hand notes over by link, get paid with a payment code, and spend with a zero-knowledge proof made on your device. Test sats on Bitcoin's Mutinynet test network.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="theme-color" content="#e9e7f2">
+<link rel="canonical" href="https://zapp.ing/play/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Zapping, summarised for language models">
+<meta property="og:site_name" content="Zapping">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://zapp.ing/play/">
+<meta property="og:title" content="Zapping wallet · private ecash in your browser, on test sats">
+<meta property="og:description" content="Pay in and out over Lightning, hand notes over by link, get paid with a payment code, and spend with a zero-knowledge proof made on your device. Test sats on Bitcoin's Mutinynet test network.">
+<meta property="og:image" content="https://zapp.ing/press/banner.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zapping wallet · private ecash in your browser, on test sats">
+<meta name="twitter:description" content="Pay in and out over Lightning, hand notes over by link, get paid with a payment code, and spend with a zero-knowledge proof made on your device. Test sats on Bitcoin's Mutinynet test network.">
+<meta name="twitter:image" content="https://zapp.ing/press/banner.png">
+<meta name="twitter:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "@id": "https://zapp.ing/play/#app", "name": "Zapping wallet", "url": "https://zapp.ing/play/", "description": "A wallet for the Zapping keyless ecash mint that runs in the browser and installs as an app. Pay in and out over Lightning, hand notes over by link, get paid with payment codes and tip jars, send gifts and refundable deposits, and spend with a zero-knowledge proof made on the device. Test sats on Bitcoin's Mutinynet test network only.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any modern web browser; installs as an app on iOS, iPadOS, Android, macOS, Windows and Linux", "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/licenses/MIT", "installUrl": "https://zapp.ing/app/", "image": "https://zapp.ing/icons/icon-512.png", "screenshot": ["https://zapp.ing/press/screens/wallet-phone.png", "https://zapp.ing/press/screens/home-desktop.png"], "featureList": ["Notes are SHA-256 commitments on the mint's public list; their secrets stay on the device", "Every spend is a hash-only zero-knowledge proof (a Plonky3 STARK) made in the browser", "Pay in from any Lightning wallet and pay out to any invoice, on Mutinynet", "Hand notes over by link or QR code", "Payment codes, tip jars, lucky envelopes, riddles, time-locked pocket money and refundable deposits, with spending conditions", "Opens offline once installed", "Test sats only, on Bitcoin's Mutinynet test network"], "publisher": {"@type": "Organization", "@id": "https://zapp.ing/#org", "name": "The Zapping project", "url": "https://zapp.ing/"}}, {"@type": "WebPage", "@id": "https://zapp.ing/play/#webpage", "url": "https://zapp.ing/play/", "name": "Zapping wallet · private ecash in your browser, on test sats", "description": "Pay in and out over Lightning, hand notes over by link, get paid with a payment code, and spend with a zero-knowledge proof made on your device. Test sats on Bitcoin's Mutinynet test network.", "inLanguage": "en-GB", "isPartOf": {"@type": "WebSite", "@id": "https://zapp.ing/#site", "name": "Zapping", "url": "https://zapp.ing/"}, "publisher": {"@type": "Organization", "@id": "https://zapp.ing/#org", "name": "The Zapping project", "url": "https://zapp.ing/"}, "mainEntity": {"@id": "https://zapp.ing/play/#app"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Zapping", "item": "https://zapp.ing/"}, {"@type": "ListItem", "position": 2, "name": "Wallet", "item": "https://zapp.ing/play/"}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/icons/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zapping">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="/fonts/martian-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bodoni-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/zap.css">
+</head>
+<body>
+<div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Zapping, home">Zapping<i></i></a>
+  <nav aria-label="Main">
+    <a href="/play/" aria-current="page">Wallet</a>
+    <a href="/use-cases/">Use cases</a>
+    <a href="/widgets/">Widgets</a>
+    <a href="/audit/">Audit</a>
+    <a href="/app/">App</a>
+    <a href="/paper/">Whitepaper</a>
+    <a class="gh" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener" title="Source code on GitHub"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="live off" href="/audit/" title="The mint, live"><span>Mint · … notes</span></a>
+  </nav>
+</header>
+
+<main>
+  <div class="band" style="padding-bottom: clamp(20px, 3vw, 40px); padding-top: clamp(16px, 3vw, 40px);">
+    <div class="stack in">
+      <p class="serial">Wallet · epoch <b>mutinynet-1</b> · seal <b data-short="seal">…</b></p>
+      <h1 class="h2">A mint with <em>no key,</em> running now.</h1>
+      <div class="notice" role="note">
+        <b>Private spending · Lightning · test sats</b>
+        <span>Every spend is a zero-knowledge proof made in this browser: the mint checks it and never learns which note you spent. Pay in from any Lightning wallet and pay out to any invoice, on Bitcoin's Mutinynet test network: these are test sats with no value. Your notes live only in this browser; nobody else holds them.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+
+  <section style="padding-top: clamp(26px, 4vw, 54px);">
+    <div class="wallet">
+      <div class="stack" style="gap: clamp(20px, 3vw, 34px);">
+        <div class="balance">
+          <span class="numeral" id="balance">0</span>
+          <span class="stack" style="gap: 4px; padding-bottom: 0.6em;"><span class="serial">Test sats in this browser</span><span class="serial" id="count">0 notes</span></span>
+        </div>
+        <div class="row">
+          <button class="btn" data-act="payin">Pay in</button>
+          <button class="btn" data-act="payout">Pay out</button>
+          <button class="btn ghost" data-act="faucet">Get 21 free test sats</button>
+          <button class="btn ghost" data-act="send">Hand over</button>
+          <button class="btn ghost" data-act="request">Ask to be paid</button>
+          <button class="btn ghost" data-act="paste">Open a link</button>
+          <button class="btn ghost small" data-act="burn">Burn</button>
+        </div>
+        <div class="row" id="installrow" hidden>
+          <button class="btn ghost small" id="install" hidden>Install as an app</button>
+          <a class="btn ghost small" href="/app/">Get the app</a>
+          <span class="serial" id="installhint"></span>
+        </div>
+        <p class="serial" id="status" aria-live="polite" style="min-height: 1.3em; color: var(--teal);"></p>
+        <div class="notes" id="notes" aria-label="Your notes"></div>
+        <div class="panel" id="empty">
+          <div class="stack">
+            <h2 class="h3">Your wallet is empty</h2>
+            <p class="muted">Press <b>Get 21 free test sats</b>. Your browser will pick secrets, seal them into three notes worth 16, 4 and 1, and the mint will add them to its public list. Each note is drawn from its own hash, so no two look alike.</p>
+          </div>
+        </div>
+        <p class="muted" style="font-size: 0.86rem; max-width: 62ch;">Notes live only in this browser's storage. Clearing it destroys them. <button id="reset" class="btn ghost small" style="margin-left: 8px;">Forget this wallet</button></p>
+      </div>
+
+      <aside class="stack" style="gap: clamp(18px, 2.4vw, 28px);">
+        <div class="panel lift stack">
+          <p class="serial">What just happened</p>
+          <div class="journal" id="journal" aria-live="polite"></div>
+        </div>
+        <div class="panel stack">
+          <div class="row" style="justify-content: space-between;"><p class="serial">The mint's list</p><a class="btn ghost small" href="/audit/">Audit</a></div>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Note</th><th>Sealed</th><th>Spent</th><th>Root</th></tr></thead>
+              <tbody id="mintstate"><tr><td colspan="4" class="muted">Reading the mint…</td></tr></tbody>
+            </table>
+          </div>
+          <p class="serial">Outstanding <b data-live="supply">0</b> of a cap of <b data-live="cap">0</b></p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section>
+    <div class="stack" style="gap: clamp(22px, 3vw, 40px);">
+      <div class="stack">
+        <p class="serial">Try this</p>
+        <h2 class="h2">Four things to <em>watch.</em></h2>
+      </div>
+      <ul class="steps">
+        <li><h3 class="h3">Seal</h3><p>Get free test sats, or pay in over Lightning, and read the journal. Your browser did the sealing; the mint only added three hashes to its list and never saw your secrets.</p></li>
+        <li><h3 class="h3">Hand over</h3><p>Make a link, then open it in a private window. That second wallet claims the notes by swapping them, which cancels yours.</p></li>
+        <li><h3 class="h3">Get paid</h3><p>In the private window, ask to be paid and bring the link back here. The payment is final at once, with no second step.</p></li>
+        <li><h3 class="h3">Count</h3><p>Open the auditor. It replays every transaction this mint has ever accepted and checks the totals against what the mint claims.</p></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<dialog id="askdialog">
+  <form method="dialog">
+    <div class="stack" style="gap: 8px;"><h2 class="h3" id="asktitle"></h2><p class="muted" id="asktext"></p></div>
+    <div class="field"><label for="amount">Amount</label><input id="amount" type="number" inputmode="numeric" min="1" step="1" value="5" required></div>
+    <div class="row"><button class="btn" value="go" id="askgo">Go</button><button class="btn ghost" value="" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="linkdialog">
+  <form method="dialog">
+    <div class="stack" style="gap: 8px;"><h2 class="h3" id="linktitle"></h2><p class="muted" id="linktext"></p></div>
+    <div class="qrbox" id="linkqr" hidden></div>
+    <div class="field"><label for="link">Link</label><textarea id="link" readonly rows="3"></textarea></div>
+    <div class="row"><button class="btn" type="button" id="copy">Copy link</button><button class="btn ghost" value="">Done</button></div>
+  </form>
+</dialog>
+<dialog id="indialog">
+  <form method="dialog">
+    <div class="stack" style="gap: 8px;"><h2 class="h3">Pay in over Lightning</h2><p class="muted" id="intext">Pay this invoice from any Lightning wallet on Bitcoin's Mutinynet test network, or from the <a href="https://faucet.mutinynet.com/" target="_blank" rel="noopener">Mutinynet faucet</a>. Your notes appear here when it is paid.</p></div>
+    <div class="qrbox" id="inqr"></div>
+    <div class="field"><label for="inv">Invoice</label><textarea id="inv" readonly rows="3"></textarea></div>
+    <p class="serial" id="instate" aria-live="polite">Waiting for the payment…</p>
+    <div class="row"><button class="btn" type="button" id="incopy">Copy invoice</button><button class="btn ghost" value="">Close</button></div>
+  </form>
+</dialog>
+<dialog id="outdialog">
+  <form method="dialog">
+    <div class="stack" style="gap: 8px;"><h2 class="h3">Pay out over Lightning</h2><p class="muted">Paste a Mutinynet Lightning invoice. The mint holds your notes while its node pays, and spends them only if the payment succeeds.</p></div>
+    <div class="field"><label for="outinv">Invoice</label><textarea id="outinv" rows="4" placeholder="lntbs…"></textarea></div>
+    <p class="serial" id="outquote" aria-live="polite"></p>
+    <div class="row"><button class="btn" value="go" id="outgo" disabled>Pay</button><button class="btn ghost" value="" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="pastedialog">
+  <form method="dialog">
+    <div class="stack" style="gap: 8px;"><h2 class="h3">Open a link</h2><p class="muted">Paste a hand-over link to claim it, or a payment code link to pay it.</p></div>
+    <div class="field"><label for="pasted">Link</label><textarea id="pasted" rows="4" placeholder="https://zapp.ing/play/#…"></textarea></div>
+    <div class="row"><button class="btn" value="go">Open</button><button class="btn ghost" value="" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+<footer class="foot">
+  <div class="row">
+    <p class="serial">Open-source software · MIT · offered as is · <a href="/legal/">no custody, no warranty</a> · test sats only</p>
+    <p class="serial"><a href="/">Home</a> · <a href="/audit/">Audit</a> · <a href="/paper/">Whitepaper</a> · <a href="/use-cases/">Use cases</a> · <a href="/survey/">Survey</a> · <a href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">GitHub</a></p>
+  </div>
+</footer>
+
+<script type="module">
+import { start } from "/js/wallet.js";
+start();
+</script>
+</body>
+</html>

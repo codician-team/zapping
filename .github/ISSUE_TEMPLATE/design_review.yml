@@ -1,0 +1,15 @@
+name: Design or cryptography review
+description: A question or objection about the whitepaper, the spend proof or the federation design.
+labels: ["area: design", "status: needs review"]
+body:
+  - type: input
+    id: section
+    attributes:
+      label: Whitepaper section
+      placeholder: "Section 3, Finding 2"
+  - type: textarea
+    id: point
+    attributes:
+      label: Your point
+      description: What you think is wrong or unclear, and why. References welcome.
+    validations: { required: true }

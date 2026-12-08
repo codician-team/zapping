@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Unit tests for the hashing core
+        run: npm test
+      # The deployed mint reaches its Lightning node through a private
+      # Cloudflare Tunnel, which needs our account. CI runs the mint without
+      # that binding, with a stand-in balance for the free-sats reserve check.
+      - name: Start a local mint
+        run: |
+          sed '/"vpc_services"/d' wrangler.jsonc > wrangler.ci.jsonc
+          npx wrangler dev -c wrangler.ci.jsonc --port 8787 --ip 127.0.0.1 --var TEST_RESERVE:1000000 > mint.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/api/state > /dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:8787/api/state > /dev/null || (cat mint.log; exit 1)
+      - name: End-to-end test of the mint
+        run: npm run e2e -- http://127.0.0.1:8787
+      - name: Check that the configuration builds for deployment
+        run: npx wrangler deploy --dry-run

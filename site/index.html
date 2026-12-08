@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zapping · keyless, hash-only ecash for Bitcoin</title>
+<meta name="description" content="Private Bitcoin ecash with no key to steal: hash commitments on a public list, spent with a zero-knowledge proof made in your browser. Open source; test sats on Mutinynet.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="theme-color" content="#e9e7f2">
+<link rel="canonical" href="https://zapp.ing/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Zapping, summarised for language models">
+<meta property="og:site_name" content="Zapping">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://zapp.ing/">
+<meta property="og:title" content="Zapping · keyless, hash-only ecash for Bitcoin">
+<meta property="og:description" content="Private Bitcoin ecash with no key to steal: hash commitments on a public list, spent with a zero-knowledge proof made in your browser. Open source; test sats on Mutinynet.">
+<meta property="og:image" content="https://zapp.ing/press/banner.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zapping · keyless, hash-only ecash for Bitcoin">
+<meta name="twitter:description" content="Private Bitcoin ecash with no key to steal: hash commitments on a public list, spent with a zero-knowledge proof made in your browser. Open source; test sats on Mutinynet.">
+<meta name="twitter:image" content="https://zapp.ing/press/banner.png">
+<meta name="twitter:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://zapp.ing/#org", "name": "The Zapping project", "alternateName": "Zapping", "url": "https://zapp.ing/", "logo": {"@type": "ImageObject", "url": "https://zapp.ing/icons/icon-512.png", "width": 512, "height": 512}, "image": "https://zapp.ing/press/banner.png", "description": "The open-source project behind Zapping, keyless, hash-only ecash for Bitcoin.", "sameAs": ["https://github.com/codician-team/zapping"]}, {"@type": "WebSite", "@id": "https://zapp.ing/#site", "name": "Zapping", "alternateName": "zapp.ing", "url": "https://zapp.ing/", "description": "Keyless, hash-only ecash for Bitcoin: private payments that nobody can counterfeit, even if elliptic-curve cryptography breaks. Open source, running with test sats on Bitcoin's Mutinynet test network.", "inLanguage": "en-GB", "publisher": {"@id": "https://zapp.ing/#org"}}, {"@type": "SoftwareSourceCode", "@id": "https://zapp.ing/#source", "name": "Zapping", "description": "A keyless, hash-only ecash mint for Bitcoin: SHA-256 commitments in public append-only Merkle trees, one-time nullifiers, and hash-only Plonky3 STARK spend proofs made in the browser. The repository holds the mint, the wallet, the public auditor, the prover and the Lightning node setup.", "codeRepository": "https://github.com/codician-team/zapping", "programmingLanguage": ["JavaScript", "Rust"], "license": "https://opensource.org/licenses/MIT", "author": {"@id": "https://zapp.ing/#org"}, "keywords": ["ecash", "Bitcoin", "Lightning Network", "post-quantum", "zero-knowledge proof", "STARK", "Plonky3", "SHA-256", "Merkle tree", "Mutinynet"]}, {"@type": "FAQPage", "@id": "https://zapp.ing/#webpage", "url": "https://zapp.ing/", "name": "Zapping · keyless, hash-only ecash for Bitcoin", "description": "Private Bitcoin ecash with no key to steal: hash commitments on a public list, spent with a zero-knowledge proof made in your browser. Open source; test sats on Mutinynet.", "inLanguage": "en-GB", "isPartOf": {"@id": "https://zapp.ing/#site"}, "about": {"@id": "https://zapp.ing/#source"}, "publisher": {"@id": "https://zapp.ing/#org"}, "primaryImageOfPage": {"@type": "ImageObject", "url": "https://zapp.ing/press/banner.png", "width": 1280, "height": 640}, "mainEntity": [{"@type": "Question", "name": "What is Zapping?", "acceptedAnswer": {"@type": "Answer", "text": "An ecash mint for Bitcoin that has no issuing key, and the open-source software that runs it. Every token is a SHA-256 commitment on a public, append-only list. To spend one, your wallet proves in zero knowledge that one entry on the list is yours, without saying which, and reveals a one-time code so it can never be spent twice."}}, {"@type": "Question", "name": "Is it a new cryptocurrency?", "acceptedAnswer": {"@type": "Answer", "text": "No. There is no new coin and nothing to buy. A mint holds bitcoin and issues private tokens that stand for it, like a cash voucher. On zapp.ing those tokens are test sats on Mutinynet, a Bitcoin test network, and have no value."}}, {"@type": "Question", "name": "How is it different from Cashu or Fedimint?", "acceptedAnswer": {"@type": "Answer", "text": "Cashu and Fedimint mints make tokens with blind signatures from a secret key; in Fedimint the key is shared among guardians. If the elliptic curve under that key breaks, anyone can work out the key and print tokens nobody can tell from real ones. Zapping has no such key, and anyone can count its supply. The price: a spend carries a proof of about 145 KB instead of a few hundred bytes, the wallet keeps a copy of the list, and privacy rests on SHA-256 holding rather than being unconditional."}}, {"@type": "Question", "name": "Is it quantum-safe?", "acceptedAnswer": {"@type": "Answer", "text": "The tokens are designed to be. Nothing in a token depends on elliptic curves, so a quantum computer that breaks them cannot forge one: soundness rests on SHA-256 alone. The bitcoin a mint holds is another matter. It stays under Bitcoin's own keys until Bitcoin itself upgrades, and no mint design can change that."}}, {"@type": "Question", "name": "If the list is public, how is spending private?", "acceptedAnswer": {"@type": "Answer", "text": "Your browser makes a zero-knowledge proof that one entry on the list is yours, without saying which. It is a hash-only STARK, built with Plonky3 on SHA-256 alone, and takes about a second. The mint and the public auditor verify it and learn the one-time code, never which note was spent."}}, {"@type": "Question", "name": "How can I check the mint?", "acceptedAnswer": {"@type": "Answer", "text": "Run the <a href=\"https://zapp.ing/audit/\">public audit<\/a>. Your browser downloads every transaction the mint has accepted, verifies every spend proof, rebuilds every Merkle root and recounts the supply. That proves how many tokens exist, which is what the mint owes. Whether it holds enough to cover them is a separate question."}}, {"@type": "Question", "name": "Can I use it with real bitcoin?", "acceptedAnswer": {"@type": "Answer", "text": "No. The mint runs on Mutinynet, a Bitcoin test network, with its own Lightning node: you can pay in from any Lightning wallet on Mutinynet and pay out to any Mutinynet invoice, but these are test sats with no value. The wallet and the <a href=\"https://zapp.ing/use-cases/\">eight use cases<\/a> all work today on those test sats. Real bitcoin comes only after independent review, and nobody outside the project has reviewed the code yet."}}, {"@type": "Question", "name": "Who runs the mint?", "acceptedAnswer": {"@type": "Answer", "text": "Today, one operator. Your notes are secrets kept on your own device: nobody else has a copy, and nobody can recover them for you. The whitepaper designs a federation of several guardians, with rules for when some of them misbehave; it is not built yet. Zapping is open-source software offered as is, with no custody and no warranty, and <a href=\"https://zapp.ing/legal/\">it is not a financial service<\/a>."}}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/icons/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zapping">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="/fonts/martian-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bodoni-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/zap.css">
+</head>
+<body>
+<div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Zapping, home">Zapping<i></i></a>
+  <nav aria-label="Main">
+    <a href="/play/">Wallet</a>
+    <a href="/use-cases/">Use cases</a>
+    <a href="/widgets/">Widgets</a>
+    <a href="/audit/">Audit</a>
+    <a href="/app/">App</a>
+    <a href="/paper/">Whitepaper</a>
+    <a class="gh" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener" title="Source code on GitHub"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="live off" href="/audit/" title="The mint, live"><span>Mint · … notes</span></a>
+  </nav>
+</header>
+
+<main>
+  <div class="band hero">
+    <div class="stack in">
+      <p class="serial">Epoch <b>mutinynet-1</b> · seal <b data-short="seal">…</b> · test sats on Mutinynet</p>
+      <h1 class="display">Cash with <em>no&nbsp;key</em> to steal.</h1>
+      <p class="lede">Zapping is a mint for private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. Every token is a sealed entry on a public list. There is no secret stamp to leak.</p>
+      <div class="row">
+        <a class="btn" href="/play/">Open the wallet</a>
+        <a class="btn ghost" href="/paper/">Read the whitepaper</a>
+      </div>
+      <p class="muted" style="max-width: 48ch; font-size: 0.9rem;">Early version, on Bitcoin's Mutinynet test network. Every spend is a zero-knowledge proof made in your browser, and sats come in and go out over Lightning. Test sats only. Open-source software, offered as is, with <a href="/legal/">no custody and no warranty</a>.</p>
+    </div>
+
+    <div class="sealbox medallion" title="Engraved from the mint's current seal hash. It changes whenever anyone mints or spends. The dial has one sector per note size, one reed per note sealed in it; spent notes in red.">
+      <canvas id="seal" role="img" aria-label="An engraving of the mint's current seal"></canvas>
+    </div>
+  </div>
+
+  <div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+
+  <div class="ledger" aria-label="The mint right now">
+    <div><span class="serial">Notes sealed</span><span class="numeral" data-live="leaves">0</span></div>
+    <div><span class="serial">Notes spent</span><span class="numeral" data-live="spent">0</span></div>
+    <div><span class="serial">Test sats outstanding</span><span class="numeral" data-live="supply">0</span></div>
+    <div><span class="serial">Transactions</span><span class="numeral" data-live="transactions">0</span></div>
+  </div>
+
+  <section>
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">01 · The weakness</p>
+        <h2 class="h2">Today's mints stamp every token with <em>one secret.</em></h2>
+        <div class="prose">
+          <p>A Bitcoin ecash mint takes bitcoin and hands back private tokens. A token is real if it carries the mint's stamp, and the stamp is a secret number protected by a kind of mathematics that may one day be broken.</p>
+          <p>If it breaks, anyone can work out the stamp and print tokens. Because the tokens are private, the mint cannot tell forged ones from real ones. Sharing the stamp among several operators does not help: the public information they publish is enough to rebuild all of it.</p>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <div class="stack">
+            <p class="serial">Today · a secret stamp</p>
+            <ul class="prose" style="margin:0; padding-left: 1.1em;">
+              <li>One key makes every token.</li>
+              <li>If the mathematics breaks, anyone can derive it.</li>
+              <li>Forgeries are indistinguishable from real tokens.</li>
+              <li>Only insiders can count the money, and they cannot see fakes.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="panel lift">
+          <div class="stack">
+            <p class="serial" style="color: var(--teal);">Zapping · a public list</p>
+            <ul class="prose" style="margin:0; padding-left: 1.1em;">
+              <li>No key exists, so there is nothing to derive.</li>
+              <li>Each token is a sealed entry that anyone can see is there.</li>
+              <li>Spending means proving one entry is yours.</li>
+              <li>Anyone can count the list.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section>
+    <div class="stack" style="gap: clamp(26px, 4vw, 54px);">
+      <div class="stack">
+        <p class="serial">02 · A payment</p>
+        <h2 class="h2">Seal it. Prove it. <em>Cancel it.</em></h2>
+      </div>
+      <ul class="steps">
+        <li>
+          <h3 class="h3">Seal</h3>
+          <p>Your wallet picks two random numbers and hashes them into a commitment: a sealed envelope. The mint adds it to the list. Only you know what is inside.</p>
+          <p class="hash muted">cm = H("zap/note" ‖ d ‖ s ‖ ρ ‖ c)</p>
+        </li>
+        <li>
+          <h3 class="h3">Prove</h3>
+          <p>To spend, you prove that one envelope on the list is yours, without saying which. Your browser makes that proof in about a second: a zero-knowledge proof built only from SHA-256, which the mint and anyone auditing it can check in a few milliseconds.</p>
+          <div class="envelopes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </li>
+        <li>
+          <h3 class="h3">Cancel</h3>
+          <p>You also show a one-time code derived from your secret. The mint records it, so the same envelope can never be spent twice.</p>
+          <p class="hash muted">nf = H("zap/null" ‖ s)</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section>
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">03 · The count</p>
+        <h2 class="h2">Anyone can <em>count</em> the money.</h2>
+        <div class="prose">
+          <p>Every token that exists is an entry on the list. Every token that has been spent is a one-time code beside it. Subtract one from the other and you have the money outstanding.</p>
+          <p>The table shows the live mint as it is this second. The auditor downloads its full history, replays every transaction in your browser and tells you whether the mint's numbers are true.</p>
+        </div>
+        <div class="row"><a class="btn" href="/audit/">Audit it yourself</a></div>
+      </div>
+      <div class="panel lift tablewrap">
+        <table aria-label="Trees of the live mint">
+          <thead><tr><th>Note</th><th>Sealed</th><th>Spent</th><th>Root</th></tr></thead>
+          <tbody id="trees"><tr><td colspan="4" class="muted">Reading the mint…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section>
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">04 · The operators</p>
+        <h2 class="h2">Run by a group, <em>not</em> a person.</h2>
+        <div class="prose">
+          <p>The design is a federation. Several independent guardians agree on the order of payments, and each one checks every proof for itself. A guardian accepts a payment because the proof is valid, never because the others say so.</p>
+          <p>With no stamp to share, the guardians only have to agree on a list. They still hold the bitcoin together, so the paper sets out what a dishonest minority, and a dishonest majority, can and cannot do.</p>
+        </div>
+        <div class="row"><a class="btn ghost" href="/paper/#11-misbehaviour-and-guardrails">The guardrails, in full</a></div>
+      </div>
+      <div class="stack">
+        <div class="panel lift stack">
+          <div class="row" style="justify-content: space-between;"><div class="guardians"><i class="bad">×</i><i>2</i><i>3</i><i>4</i></div><span class="tag ok">Funds safe</span></div>
+          <p><b>One of four misbehaves.</b> It can delay or reorder payments. It cannot touch funds or the token count.</p>
+        </div>
+        <div class="panel lift stack">
+          <div class="row" style="justify-content: space-between;"><div class="guardians"><i class="bad">×</i><i class="bad">×</i><i>3</i><i>4</i></div><span class="tag wait">Can stall</span></div>
+          <p><b>Two of four collude.</b> They can stop the mint, or attempt a split history. A split always leaves signed evidence that names them.</p>
+        </div>
+        <div class="panel lift stack">
+          <div class="row" style="justify-content: space-between;"><div class="guardians"><i class="bad">×</i><i class="bad">×</i><i class="bad">×</i><i>4</i></div><span class="tag no">Can take reserves</span></div>
+          <p><b>Three of four collude.</b> They control the bitcoin, as in every custodial design. A supply cap bounds the loss and a public reserve statement exposes it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section>
+    <div class="stack" style="gap: clamp(22px, 3vw, 40px);">
+      <div class="stack">
+        <p class="serial">05 · The price</p>
+        <h2 class="h2">What it <em>costs.</em></h2>
+        <p class="lede">Removing the stamp is not free. These are our own measurements of the live proof, a Plonky3 STARK over SHA-256 alone.</p>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th></th><th>Ecash today</th><th>Zapping</th></tr></thead>
+          <tbody>
+            <tr><td><b>Size of a payment</b></td><td>A few hundred bytes</td><td>About 145 KB per note spent</td></tr>
+            <tr><td><b>Work for your device</b></td><td>Almost none</td><td>About one second per note, in the browser</td></tr>
+            <tr><td><b>Work for the mint</b></td><td>One signature check</td><td>About 2 ms to verify each proof</td></tr>
+            <tr><td><b>Your wallet</b></td><td>Holds its own tokens</td><td>Also keeps a copy of the list</td></tr>
+            <tr><td><b>Privacy</b></td><td>Cannot be broken, ever</td><td>Strong, and relies on the hash holding</td></tr>
+            <tr><td><b>Counting the money</b></td><td>Insiders only, blind to forgery</td><td>Anyone, at any time</td></tr>
+            <tr><td><b>If the curve breaks</b></td><td>Silent, unlimited forgery</td><td>Tokens cannot be forged</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section>
+    <div class="home-app">
+      <img src="/icons/icon-512.png" alt="The Zapping app icon" width="160" height="160">
+      <div class="stack">
+        <p class="serial">06 · The app</p>
+        <h2 class="h2">The wallet is <em>an app.</em></h2>
+        <div class="prose">
+          <p>Install it on your phone or computer straight from this site: no app store. It gets its own icon, opens full screen, and still opens with no connection. Your notes stay on your device.</p>
+        </div>
+        <div class="row">
+          <a class="btn" href="/app/">Get the app</a>
+          <a class="btn ghost" href="/play/">Open the wallet</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section>
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">07 · The state of things</p>
+        <h2 class="h2">What works <em>today.</em></h2>
+        <div class="prose">
+          <p>Zapping is open-source software, built in the open. The mint, the wallet, the app, the use cases, private spending and Lightning in and out run now, on Bitcoin's Mutinynet test network, with test sats that have no value. Nobody behind Zapping holds anyone's money; real bitcoin comes only after the code has been reviewed.</p>
+          <p>The bitcoin a mint holds stays under today's cryptography until Bitcoin itself upgrades. No mint design can change that.</p>
+        </div>
+        <div class="row">
+          <a class="btn" href="/use-cases/">Try the use cases</a>
+          <a class="btn ghost" href="/paper/">Whitepaper</a>
+          <a class="btn ghost" href="/Zapping-Whitepaper.pdf" target="_blank" rel="noopener">PDF</a>
+        </div>
+      </div>
+      <div class="tablewrap">
+        <table class="status">
+          <tbody>
+            <tr><td><span class="tag ok">Live</span></td><td><b>Mint and wallet.</b> Real commitments, trees, one-time codes, turnstile, stamps and a public audit, on test sats with no value.</td></tr>
+            <tr><td><span class="tag ok">Live</span></td><td><b>Five use cases.</b> Tip jars, café payment codes, paying a friend back, a club's public count, and refundable deposits locked by spending conditions. <a href="/use-cases/">Try them</a>.</td></tr>
+            <tr><td><span class="tag ok">Live</span></td><td><b>The app.</b> Installs from zapp.ing on phones and computers, and opens offline. <a href="/app/">Get it</a>.</td></tr>
+            <tr><td><span class="tag ok">Live</span></td><td><b>Public audit.</b> Anyone can replay the whole history in their browser. <a href="/audit/">Run it</a>.</td></tr>
+            <tr><td><span class="tag ok">Live</span></td><td><b>Zero-knowledge spend proofs.</b> Every spend is a hash-only STARK made in your browser. The mint and the public audit verify it and never learn which note was spent.</td></tr>
+            <tr><td><span class="tag ok">Live</span></td><td><b>Lightning on Bitcoin's test network.</b> Pay in from any Lightning wallet and pay out to any invoice, through our own LDK node on Mutinynet. The mint never gives out more than the node holds. <a href="/widgets/">Tip widgets</a> for any website.</td></tr>
+            <tr><td><span class="tag wait">Designed</span></td><td><b>The federation.</b> Several guardians instead of one operator, with rules for misbehaviour. Specified in the paper; not built.</td></tr>
+            <tr><td><span class="tag no">Not yet</span></td><td><b>Real bitcoin.</b> After test-network bitcoin runs end to end and the code has been reviewed.</td></tr>
+            <tr><td><span class="tag ok">Done</span></td><td><b>Whitepaper 1.2.</b> Design, break analysis, migration path, guardrails.</td></tr>
+            <tr><td><span class="tag no">None</span></td><td><b>Independent review.</b> Nobody outside the project has reviewed this yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section class="source">
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">08 · Open source</p>
+        <h2 class="h2">Read every <em>line.</em></h2>
+        <div class="prose">
+          <p>The mint, the wallet, the zero-knowledge prover, the Lightning node and this site are one repository under the MIT licence. Nothing runs on zapp.ing that is not in it.</p>
+          <p class="muted">Issues, pull requests and criticism of the cryptography are welcome. Report vulnerabilities privately through the repository's Security tab.</p>
+        </div>
+        <div class="row">
+          <a class="btn" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">See it on GitHub</a>
+          <a class="btn ghost" href="https://github.com/codician-team/zapping/blob/main/prover/SOUNDNESS.md" target="_blank" rel="noopener">Read the proof's soundness</a>
+        </div>
+      </div>
+      <a class="repo" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener" aria-label="codician-team/zapping on GitHub">
+        <span class="repo-head"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><b>codician-team / zapping</b><i>MIT</i></span>
+        <span class="repo-tree">
+          <span><b>worker/</b>the mint: trees, nullifiers, proofs, Lightning</span>
+          <span><b>site/</b>the wallet, the audit, the use cases, the app</span>
+          <span><b>prover/</b>the hash-only STARK, in Rust, and its soundness case</span>
+          <span><b>lightning/</b>the node, LDK on Mutinynet</span>
+          <span><b>WHITEPAPER_IDEA.md</b>the design, with its break analysis</span>
+        </span>
+        <span class="repo-foot"><span>JavaScript</span><span>Rust</span><span>SHA-256 only</span><span class="go">Open the repository &rarr;</span></span>
+      </a>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section id="faq">
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">09 · Questions</p>
+        <h2 class="h2">Fair <em>questions.</em></h2>
+        <div class="prose">
+          <p>Short answers. The long ones, with the arithmetic, are in the <a href="/paper/">whitepaper</a>.</p>
+        </div>
+      </div>
+      <div class="stack faq" style="gap: clamp(24px, 3vw, 36px);">
+        <div class="stack" style="gap: 8px;">
+          <h3 class="h3">What is Zapping?</h3>
+          <p>An ecash mint for Bitcoin that has no issuing key, and the open-source software that runs it. Every token is a SHA-256 commitment on a public, append-only list. To spend one, your wallet proves in zero knowledge that one entry on the list is yours, without saying which, and reveals a one-time code so it can never be spent twice.</p>
+        </div>
+        <div class="stack" style="gap: 8px;">
+          <h3 class="h3">Is it a new cryptocurrency?</h3>
+          <p>No. There is no new coin and nothing to buy. A mint holds bitcoin and issues private tokens that stand for it, like a cash voucher. On zapp.ing those tokens are test sats on Mutinynet, a Bitcoin test network, and have no value.</p>
+        </div>
+        <div class="stack" style="gap: 8px;">
+          <h3 class="h3">How is it different from Cashu or Fedimint?</h3>
+          <p>Cashu and Fedimint mints make tokens with blind signatures from a secret key; in Fedimint the key is shared among guardians. If the elliptic curve under that key breaks, anyone can work out the key and print tokens nobody can tell from real ones. Zapping has no such key, and anyone can count its supply. The price: a spend carries a proof of about 145 KB instead of a few hundred bytes, the wallet keeps a copy of the list, and privacy rests on SHA-256 holding rather than being unconditional.</p>
+        </div>
+        <div class="stack" style="gap: 8px;">
+          <h3 class="h3">Is it quantum-safe?</h3>
+          <p>The tokens are designed to be. Nothing in a token depends on elliptic curves, so a quantum computer that breaks them cannot forge one: soundness rests on SHA-256 alone. The bitcoin a mint holds is another matter. It stays under Bitcoin's own keys until Bitcoin itself upgrades, and no mint design can change that.</p>
+        </div>
+        <div class="stack" style="gap: 8px;">
+          <h3 class="h3">If the list is public, how is spending private?</h3>
+          <p>Your browser makes a zero-knowledge proof that one entry on the list is yours, without saying which. It is a hash-only STARK, built with Plonky3 on SHA-256 alone, and takes about a second. The mint and the public auditor verify it and learn the one-time code, never which note was spent.</p>
+        </div>
+        <div class="stack" style="gap: 8px;">
+          <h3 class="h3">How can I check the mint?</h3>
+          <p>Run the <a href="/audit/">public audit</a>. Your browser downloads every transaction the mint has accepted, verifies every spend proof, rebuilds every Merkle root and recounts the supply. That proves how many tokens exist, which is what the mint owes. Whether it holds enough to cover them is a separate question.</p>
+        </div>
+        <div class="stack" style="gap: 8px;">
+          <h3 class="h3">Can I use it with real bitcoin?</h3>
+          <p>No. The mint runs on Mutinynet, a Bitcoin test network, with its own Lightning node: you can pay in from any Lightning wallet on Mutinynet and pay out to any Mutinynet invoice, but these are test sats with no value. The wallet and the <a href="/use-cases/">eight use cases</a> all work today on those test sats. Real bitcoin comes only after independent review, and nobody outside the project has reviewed the code yet.</p>
+        </div>
+        <div class="stack" style="gap: 8px;">
+          <h3 class="h3">Who runs the mint?</h3>
+          <p>Today, one operator. Your notes are secrets kept on your own device: nobody else has a copy, and nobody can recover them for you. The whitepaper designs a federation of several guardians, with rules for when some of them misbehave; it is not built yet. Zapping is open-source software offered as is, with no custody and no warranty, and <a href="/legal/">it is not a financial service</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+<footer class="foot">
+  <div class="big" aria-hidden="true">Zapping</div>
+  <div class="row">
+    <p class="serial">Open-source software · MIT · offered as is · <a href="/legal/">no custody, no warranty</a> · test sats only</p>
+    <p class="serial"><a href="/play/">Wallet</a> · <a href="/audit/">Audit</a> · <a href="/paper/">Whitepaper</a> · <a href="/use-cases/">Use cases</a> · <a href="/survey/">Survey</a> · <a href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">GitHub</a></p>
+  </div>
+</footer>
+
+<script type="module">
+import { initChrome, onState, short, fmt, $ } from "/js/ui.js";
+import { Medallion } from "/js/medallion.js";
+
+const seal = new Medallion($("#seal"));
+onState((state) => {
+  seal.set(state);
+  $("#trees").innerHTML = state.rules.denominations.map((d) => {
+    const t = state.trees[d];
+    return "<tr><td><b>" + d + "</b></td><td>" + fmt(t.leaves) + "</td><td>" + fmt(t.spent) + "</td><td class=\"hash\" title=\"" + t.root + "\">" + short(t.root, 10, 6) + "</td></tr>";
+  }).join("");
+});
+
+// the sixteen envelopes glow together: one of them is being spent, and
+// nothing on the page says which
+const env = [...document.querySelectorAll(".envelopes i")];
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  setInterval(() => {
+    env.forEach((e, i) => setTimeout(() => { e.classList.add("hot"); setTimeout(() => e.classList.remove("hot"), 620); }, i * 45));
+  }, 3200);
+}
+initChrome();
+</script>
+</body>
+</html>

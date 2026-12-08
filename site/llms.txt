@@ -1,0 +1,40 @@
+# Zapping
+
+> Zapping is a keyless, hash-only ecash mint for Bitcoin. Tokens are SHA-256 commitments in public append-only Merkle trees; spending one reveals a one-time nullifier and a zero-knowledge proof (a hash-only Plonky3 STARK, proved in the browser in about a second), so the mint never learns which note was spent and there is no issuance key to steal or break. It is open-source software (MIT licence, source at https://github.com/codician-team/zapping) running at zapp.ing on Bitcoin's Mutinynet test network, with test sats only.
+
+Key facts:
+
+- No issuing key. Nothing secret exists that could make new tokens, so breaking elliptic curves, by a quantum computer or by new mathematics, does not let anyone forge them. Token soundness rests on SHA-256 alone. The bitcoin a mint holds stays under Bitcoin's own cryptography until Bitcoin itself upgrades.
+- Private spends. A spend carries a one-time nullifier and a hash-only STARK (Plonky3, SHA-256 only, about 145 KB) proving that one entry on the public list is the spender's, without saying which. The mint and the public auditor verify it.
+- Public supply audit. Anyone can replay the whole transaction log in the browser, verify every proof and recount the supply. That proves what the mint owes, not what it holds.
+- Notes come in powers of two from 1 to 65,536 sats, one public Merkle tree per size.
+- Spending conditions sealed into notes: hash locks, owner locks, time locks and combinations, enforced by the mint. They make refundable deposits, riddles with sats behind them, weekly pocket money and Lightning swaps possible without public-key signatures.
+- Compared with Cashu and Fedimint: those mints issue tokens with blind signatures from an elliptic-curve key (secp256k1 or BLS12-381; shared among guardians in Fedimint). Zapping has no such key and a supply anyone can count. The costs are larger payments, wallets that keep a copy of the list, and privacy that rests on SHA-256 rather than being unconditional.
+- Status (December 2026): the mint (epoch "mutinynet-1"), wallet, installable app, eight use cases, embeddable tip widgets, public audit and zero-knowledge spends are live on test sats. Lightning pay-in and pay-out are live on Mutinynet through the mint's own LDK-based node: pay in from any Lightning wallet, pay out to any Mutinynet invoice. The federation of several guardians is designed in the whitepaper, not built. Nobody outside the project has reviewed the code yet.
+- Not a financial service. Zapping is open-source software offered as is: no custody, no warranty, test sats with no value. Do not use it with real money.
+
+## Pages
+
+- [Home](https://zapp.ing/): What Zapping is, how a payment works (seal, prove, cancel), the live mint's count, the costs, what works today, and a short FAQ.
+- [Whitepaper](https://zapp.ing/paper/): Version 1.2 of the design: break analysis of deployed ecash, the hash-only construction, the federation and its guardrails, spending conditions, costs, related work and the evaluation plan.
+- [Wallet](https://zapp.ing/play/): The browser wallet on the live test mint: pay in and out over Lightning, hand notes over by link, ask to be paid with a payment code, and spend with a zero-knowledge proof made on the device.
+- [Use cases](https://zapp.ing/use-cases/): Eight working demos on the live mint: a tip button for a site or stream, a lucky envelope for the group chat (uneven shares, first to open each catch one), a riddle with sats behind it (locked by the hash of the answer), buying a coffee with a payment code, pocket money that unlocks every week (time-locked), cash on paper (a printable engraved banknote with a QR hand-over link), paying a friend back, and a refundable deposit.
+- [Tip widgets](https://zapp.ing/widgets/): Embeddable Lightning tip widgets for any website: a button, a card and an engraved banknote, in paper or ink, with a builder and one line of copy-paste code. Visitors tip from any Lightning wallet; tips land privately in the owner's tip jar.
+- [Public audit](https://zapp.ing/audit/): Replays every transaction the mint has accepted in your browser, verifies every spend proof, rebuilds the Merkle roots and recounts the supply.
+- [App](https://zapp.ing/app/): Install the wallet as an app on iPhone, Android, Mac, Windows or Linux, with no app store; it opens offline.
+- [Disclaimer](https://zapp.ing/legal/): What Zapping is and is not: open-source software, no custody, no warranty, test sats only, not a financial service.
+
+## Full text
+
+- [llms-full.txt](https://zapp.ing/llms-full.txt): Everything in one Markdown file: the site's text, the FAQ, where Zapping fits among related projects, the mint's HTTP API, status and limitations, and the full whitepaper and prover survey.
+- [Whitepaper (PDF)](https://zapp.ing/Zapping-Whitepaper.pdf): The whitepaper, version 1.2, as a PDF.
+
+## Source code
+
+- [codician-team/zapping on GitHub](https://github.com/codician-team/zapping): One repository under the MIT licence: the mint (a Cloudflare Worker with a SQLite Durable Object), the wallet and auditor, the Rust prover and its soundness case, and the Lightning node setup. Issues and pull requests are welcome; vulnerabilities are reported privately through its Security tab.
+- [The proof's soundness case](https://github.com/codician-team/zapping/blob/main/prover/SOUNDNESS.md): The relation the hash-only STARK proves, its constraints down to SHA-256, zero knowledge, the tests behind it and its known limitations.
+- [How to cite](https://github.com/codician-team/zapping/blob/main/CITATION.cff): Cite the whitepaper as "Zapping: A Keyless, Hash-Only Federated Ecash Mint for Bitcoin", version 1.2, The Zapping project, 2026, https://zapp.ing.
+
+## Optional
+
+- [Prover survey](https://zapp.ing/survey/): Which hash-only zero-knowledge provers qualify for the spend proof, and what published benchmarks say about proof size and proving time.

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A gift in sats · Zapping</title>
+<meta name="description" content="Open a Zapping gift: a lucky envelope, a riddle with sats behind it, or pocket money that unlocks week by week. Test sats on Bitcoin's Mutinynet test network.">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#e9e7f2">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Zapping, summarised for language models">
+<meta property="og:site_name" content="Zapping">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://zapp.ing/gift/">
+<meta property="og:title" content="A gift in sats · Zapping">
+<meta property="og:description" content="Open a Zapping gift: a lucky envelope, a riddle with sats behind it, or pocket money that unlocks week by week. Test sats on Bitcoin's Mutinynet test network.">
+<meta property="og:image" content="https://zapp.ing/press/banner.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A gift in sats · Zapping">
+<meta name="twitter:description" content="Open a Zapping gift: a lucky envelope, a riddle with sats behind it, or pocket money that unlocks week by week. Test sats on Bitcoin's Mutinynet test network.">
+<meta name="twitter:image" content="https://zapp.ing/press/banner.png">
+<meta name="twitter:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/icons/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zapping">
+<link rel="preload" href="/fonts/martian-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bodoni-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/zap.css">
+</head>
+<body>
+<div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Zapping, home">Zapping<i></i></a>
+  <nav aria-label="Main">
+    <a href="/play/">Wallet</a>
+    <a href="/use-cases/">Use cases</a>
+    <a href="/widgets/">Widgets</a>
+    <a href="/audit/">Audit</a>
+    <a href="/app/">App</a>
+    <a href="/paper/">Whitepaper</a>
+    <a class="gh" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener" title="Source code on GitHub"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="live off" href="/audit/" title="The mint, live"><span>Mint · … notes</span></a>
+  </nav>
+</header>
+
+<main>
+  <section class="giftsheet">
+    <div class="stack in" id="gift">
+      <p class="serial" id="kind">A gift</p>
+      <h1 class="h2" id="title">Opening…</h1>
+      <div id="body" class="stack"></div>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+      <p class="serial" id="status" aria-live="polite" style="min-height: 1.3em; color: var(--teal);"></p>
+    </div>
+    <div class="giftart" aria-hidden="true"><canvas id="art"></canvas></div>
+  </section>
+  <section style="padding-top: 0;">
+    <div class="panel lift stack" style="max-width: 640px;">
+      <p class="serial">This browser's wallet</p>
+      <p><span class="numeral" id="bal" style="font-size: 2.4rem;">0</span> <span class="muted">test sats</span></p>
+      <p class="muted" style="font-size: 0.92rem;">What you open lands here as notes only this browser can open. Spend it, hand it on, or pay it out over Lightning from the wallet.</p>
+      <div class="row"><a class="btn ghost small" href="/play/">Open the wallet</a><a class="btn ghost small" href="/use-cases/">Make one yourself</a></div>
+    </div>
+  </section>
+</main>
+
+<div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+<footer class="foot">
+  <div class="row">
+    <p class="serial">Open-source software · MIT · offered as is · <a href="/legal/">no custody, no warranty</a> · test sats only</p>
+    <p class="serial"><a href="/">Home</a> · <a href="/play/">Wallet</a> · <a href="/use-cases/">Use cases</a> · <a href="/audit/">Audit</a> · <a href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">GitHub</a></p>
+  </div>
+</footer>
+
+<script type="module">
+import { start } from "/js/gift.js";
+start();
+</script>
+</body>
+</html>

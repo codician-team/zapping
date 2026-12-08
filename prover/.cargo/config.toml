@@ -1,0 +1,4 @@
+# WebAssembly builds use 128-bit SIMD (Plonky3's SHA-256 has a four-lane simd128
+# backend). Supported by current browsers, Node.js and Cloudflare Workers.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

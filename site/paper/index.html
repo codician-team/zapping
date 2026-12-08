@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zapping whitepaper · keyless, hash-only federated ecash for Bitcoin</title>
+<meta name="description" content="Version 1.2 of the Zapping design: why signed ecash fails if elliptic curves break, the hash-only construction, a federation with guardrails, the costs and the plan.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="theme-color" content="#e9e7f2">
+<link rel="canonical" href="https://zapp.ing/paper/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Zapping, summarised for language models">
+<link rel="alternate" type="application/pdf" href="/Zapping-Whitepaper.pdf" title="Zapping: A Keyless, Hash-Only Federated Ecash Mint for Bitcoin (PDF)">
+<meta property="og:site_name" content="Zapping">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://zapp.ing/paper/">
+<meta property="og:title" content="Zapping whitepaper · keyless, hash-only federated ecash for Bitcoin">
+<meta property="og:description" content="Version 1.2 of the Zapping design: why signed ecash fails if elliptic curves break, the hash-only construction, a federation with guardrails, the costs and the plan.">
+<meta property="og:image" content="https://zapp.ing/press/banner.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<meta property="article:published_time" content="2026-12-08">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zapping whitepaper · keyless, hash-only federated ecash for Bitcoin">
+<meta name="twitter:description" content="Version 1.2 of the Zapping design: why signed ecash fails if elliptic curves break, the hash-only construction, a federation with guardrails, the costs and the plan.">
+<meta name="twitter:image" content="https://zapp.ing/press/banner.png">
+<meta name="twitter:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<meta name="citation_title" content="Zapping: A Keyless, Hash-Only Federated Ecash Mint for Bitcoin">
+<meta name="citation_author" content="The Zapping project">
+<meta name="citation_pdf_url" content="https://zapp.ing/Zapping-Whitepaper.pdf">
+<meta name="citation_publication_date" content="2026/12/08">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["ScholarlyArticle", "TechArticle"], "@id": "https://zapp.ing/paper/#article", "headline": "Zapping: A Keyless, Hash-Only Federated Ecash Mint for Bitcoin", "name": "Zapping: A Keyless, Hash-Only Federated Ecash Mint for Bitcoin", "description": "Version 1.2 of the Zapping design: why signed ecash fails if elliptic curves break, the hash-only construction, a federation with guardrails, the costs and the plan.", "url": "https://zapp.ing/paper/", "mainEntityOfPage": "https://zapp.ing/paper/", "inLanguage": "en-GB", "image": "https://zapp.ing/press/banner.png", "author": {"@type": "Organization", "@id": "https://zapp.ing/#org", "name": "The Zapping project", "url": "https://zapp.ing/"}, "publisher": {"@type": "Organization", "@id": "https://zapp.ing/#org", "name": "The Zapping project", "url": "https://zapp.ing/"}, "isPartOf": {"@type": "WebSite", "@id": "https://zapp.ing/#site", "name": "Zapping", "url": "https://zapp.ing/"}, "isAccessibleForFree": true, "about": [{"@type": "Thing", "name": "Bitcoin"}, {"@type": "Thing", "name": "Ecash"}, {"@type": "Thing", "name": "Post-quantum cryptography"}, {"@type": "Thing", "name": "Zero-knowledge proof"}, {"@type": "Thing", "name": "Lightning Network"}], "datePublished": "2026-12-08", "dateModified": "2026-12-08", "abstract": "Bitcoin ecash mints issue private bearer tokens by signing them with an elliptic-curve key. If that curve is ever broken, by a quantum computer or by new cryptanalysis, anyone can derive the key and print tokens the mint cannot tell from real ones. Splitting the key among a federation does not help, because the combined public key reveals the whole key. We propose a federated mint that has no issuance key. Tokens are hash commitments in a public append-only tree, a spend is a zero-knowledge proof of membership plus a one-time nullifier, and the federation's only job in issuance is to agree on the tree. Token soundness and privacy rest on one primitive, SHA-256, modelled as a random oracle; it is the hash Bitcoin mining already depends on. The concept dates to 1999. Our contribution is a design for a federation built for this purpose, with explicit rules for what happens when guardians or users misbehave; a break analysis of deployed ecash; and a migration path for existing mints. Costs are larger messages, wallets that must stay in sync with the tree, computational rather than unconditional privacy, and large hash-based signatures for guardians. The reserves stay under elliptic-curve keys until Bitcoin itself upgrades.", "version": "1.2", "encoding": {"@type": "MediaObject", "contentUrl": "https://zapp.ing/Zapping-Whitepaper.pdf", "encodingFormat": "application/pdf"}, "keywords": ["keyless ecash", "hash-based ecash", "Merkle tree", "nullifier", "STARK", "SHA-256", "federation", "Cashu", "Fedimint", "proof of liabilities"]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Zapping", "item": "https://zapp.ing/"}, {"@type": "ListItem", "position": 2, "name": "Whitepaper", "item": "https://zapp.ing/paper/"}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/icons/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zapping">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="/fonts/martian-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bodoni-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/zap.css">
+</head>
+<body>
+<div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Zapping, home">Zapping<i></i></a>
+  <nav aria-label="Main">
+    <a href="/play/">Wallet</a>
+    <a href="/use-cases/">Use cases</a>
+    <a href="/widgets/">Widgets</a>
+    <a href="/audit/">Audit</a>
+    <a href="/app/">App</a>
+    <a href="/paper/" aria-current="page">Whitepaper</a>
+    <a class="gh" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener" title="Source code on GitHub"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="live off" href="/audit/" title="The mint, live"><span>Mint · … notes</span></a>
+  </nav>
+</header>
+
+<div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+
+<main class="doc">
+  <nav class="toc" aria-label="Contents">
+    <span class="serial">Whitepaper</span>
+    <a href="#abstract">Abstract</a>
+    <a href="#1-motivation">1. Motivation</a>
+    <a href="#2-how-deployed-ecash-works">2. How deployed ecash works</a>
+    <a href="#3-break-analysis-of-deployed-ecash">3. Break analysis of deployed ecash</a>
+    <a href="#4-design-goals-and-threat-model">4. Design goals and threat model</a>
+    <a href="#5-construction">5. Construction</a>
+    <a href="#6-federation">6. Federation</a>
+    <a href="#7-public-supply-audit">7. Public supply audit</a>
+    <a href="#8-spending-conditions-without-public-keys">8. Spending conditions without public keys</a>
+    <a href="#9-migration-for-existing-mints">9. Migration for existing mints</a>
+    <a href="#10-security-analysis">10. Security analysis</a>
+    <a href="#11-misbehaviour-and-guardrails">11. Misbehaviour and guardrails</a>
+    <a href="#12-expected-costs">12. Expected costs</a>
+    <a href="#13-related-work-and-novelty">13. Related work and novelty</a>
+    <a href="#14-limitations-and-open-problems">14. Limitations and open problems</a>
+    <a href="#15-evaluation-plan">15. Evaluation plan</a>
+    <a href="#16-conclusion">16. Conclusion</a>
+    <a href="#references">References</a>
+    <a class="btn small pdf" href="/Zapping-Whitepaper.pdf" target="_blank" rel="noopener">Open the PDF</a>
+  </nav>
+  <article>
+<h1>Zapping: A Keyless, Hash-Only Federated Ecash Mint for Bitcoin</h1>
+<p class="byline">The Zapping project · zapp.ing</p>
+<p class="status"><strong>Version 1.2, 8 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.</strong></p>
+<section class="abstract">
+<h2 id="abstract">Abstract</h2>
+<p>Bitcoin ecash mints issue private bearer tokens by signing them with an elliptic-curve key. If that curve is ever broken, by a quantum computer or by new cryptanalysis, anyone can derive the key and print tokens the mint cannot tell from real ones. Splitting the key among a federation does not help, because the combined public key reveals the whole key. We propose a federated mint that has no issuance key. Tokens are hash commitments in a public append-only tree, a spend is a zero-knowledge proof of membership plus a one-time nullifier, and the federation's only job in issuance is to agree on the tree. Token soundness and privacy rest on one primitive, SHA-256, modelled as a random oracle; it is the hash Bitcoin mining already depends on. The concept dates to 1999. Our contribution is a design for a federation built for this purpose, with explicit rules for what happens when guardians or users misbehave; a break analysis of deployed ecash; and a migration path for existing mints. Costs are larger messages, wallets that must stay in sync with the tree, computational rather than unconditional privacy, and large hash-based signatures for guardians. The reserves stay under elliptic-curve keys until Bitcoin itself upgrades.</p>
+</section>
+<section>
+<h2 id="1-motivation">1. Motivation</h2>
+<p>In the first week of December 2026, the US National Security Agency urged faster adoption of post-quantum cryptography, and two AI labs said their unreleased models had found mathematical weaknesses in legacy internet cryptography, while stressing there was no immediate threat [19]. Bitcoin fell from about $61,000 on 1 December to about $40,900 on 5 December, its lowest level in nearly three years [15][19]. No quantum computer has been publicly shown to be capable of breaking Bitcoin's cryptography [16]. On 3 December nine Bitcoin developers, signing as individuals, made post-quantum signatures their top priority [17].</p>
+<p>That work covers coins on the blockchain. It does not cover ecash. Fedimint's issuance uses threshold blind signatures over BLS12-381 [26]. Cashu's specification moved its current keysets to blind signatures on the same curve on 5 December 2026, keeping secp256k1 for token secrets and spend signatures; earlier keysets use secp256k1 throughout [20]. At the commits we read on 8 December, neither mint implementation (Nutshell, CDK) contained the new scheme, and one wallet library (cashu-ts) did. Mints built on that software still sign with secp256k1. A July 2026 summary by Cashu's lead developer of what the project had built and explored listed the move from secp256k1 to pairing-based cryptography and anonymous credentials, and named no post-quantum work [9]. No post-quantum blind signature scheme is widely deployed [18].</p>
+<p>A federation is the strongest custody model ecash has, and it is the hardest to make post-quantum by replacing the signature. It needs a blind signature that is also a threshold signature, and the first lattice-based one was published in 2025 [10]. Removing the signature removes that problem.</p>
+<p>The December statements also argue for something stronger than swapping one algorithm for another. If weaknesses can appear without notice, the safest design is the one with the fewest assumptions.</p>
+</section>
+<section>
+<h2 id="2-how-deployed-ecash-works">2. How deployed ecash works</h2>
+<p>The Cashu specification defines two issuance schemes [20].</p>
+<p><strong>Earlier keysets (secp256k1).</strong> The mint holds a secret key k per denomination and publishes K = kG. The wallet picks a secret x, computes Y = hash_to_curve(x), and sends the blinded point B = Y + rG. The mint returns kB, and the wallet removes the blinding to get C = kY.</p>
+<p><strong>Current keysets (BLS12-381, "v3").</strong> The mint holds a scalar a per denomination and publishes K = a·g2. The wallet maps x to a point Y in the group G1 and sends B = rY. The mint returns aB, and the wallet computes C = r⁻¹·aB = aY. Anyone can check a token with the pairing equation e(C, g2) = e(Y, K). The secret x is itself a secp256k1 public key, and a spend must carry a Schnorr signature under it.</p>
+<p>In both schemes the token is the pair (x, C), and the mint accepts any pair where C is a valid signature on x and x has not been spent.</p>
+<p>Three facts matter for what follows:</p>
+<ul>
+<li><strong>Blinding is unconditional.</strong> When r is uniformly random, B carries no information about Y in either scheme. No future computer can link issuance to spending.</li>
+<li><strong>Mints that support restore keep issuance records.</strong> The restore specification requires the mint to store every blinded message with its signature [21]. In practice the endpoint acts as a record of every blind signature the mint has produced [6]. Support for restore is optional.</li>
+<li><strong>Wallets derive x and r from a seed for ordinary outputs only.</strong> The derivation is BIP32 for the oldest keysets and HMAC-SHA256 keyed by the seed for the two newer versions [22]. In the three implementations we read (Nutshell, CDK, cashu-ts), outputs with spending conditions get a random blinding factor, and cashu-ts also offers fully random outputs for wallets without a seed [26].</li>
+</ul>
+<p><strong>Fedimint</strong> is a federation: a fixed group of guardians who run a consensus protocol, hold bitcoin in a shared on-chain wallet, and issue ecash together. Its token scheme has the same shape as Cashu's current one: multiplicative blinding on BLS12-381, with the signing key shared among the guardians and the aggregate public key in every client's configuration. The federation records each blinded message it signs and never deletes the record. Its client derives a note's spending key and its blinding key from one secret through HKDF [26]. Fedimint is modular: consensus, custody and Lightning are separate from the token scheme, which is one replaceable module among several.</p>
+</section>
+<section>
+<h2 id="3-break-analysis-of-deployed-ecash">3. Break analysis of deployed ecash</h2>
+<p>This section is the authors' own reasoning. It has been checked against the Cashu specifications and against the source code of Nutshell, CDK, cashu-ts and Fedimint as of 8 December 2026 [26]. That is a check by the authors, not an independent review, and no maintainer of those projects has seen it. Assume an adversary who can compute discrete logarithms on the curve the mint signs with: secp256k1 for earlier Cashu keysets, BLS12-381 for current ones and for Fedimint. Where the second curve of the current Cashu scheme matters, we say so.</p>
+<p><strong>Finding 1: anyone can forge, and the mint cannot see it.</strong> The adversary derives the signing key from the public key K, or from any single token, since the key is the discrete logarithm of C to the base Y. They can then produce a valid (x, C) for any x. The mint's check passes, and its records cannot separate forged tokens from honest ones, because blinding hides both. Jakobsson and Yung introduced the stolen-key version of this attack [23]. It is known as the bank robbery attack, and Sander and Ta-Shma designed against it [1]. Here no robbery is needed. Proof-of-liabilities reports can show an imbalance between issued and burned tokens [4], but only after the fact, and they cannot say which tokens are forged.</p>
+<p>A threshold federation is no defence. Fedimint's aggregate public key is public, and its discrete logarithm is the full signing key, so the adversary needs no guardian.</p>
+<p>In Cashu's current scheme, a break of secp256k1 alone does not allow forgery. It defeats key-locked tokens: anyone who sees a token locked to a key can derive that key from the secret and spend it. Bearer tokens already travel with their key.</p>
+<p><strong>Finding 2: blinding factors cannot prove ownership.</strong> A natural rescue is to ask holders to reveal r and show that their token matches a logged issuance. The adversary can do the same. For any logged B and any fresh Y', a matching blinding factor exists and the adversary can compute it: r' = dlog(B − Y') in the earlier scheme, and r' = the discrete logarithm of B to the base Y' in the current one. The property that makes ecash perfectly private also makes ownership unprovable after a break.</p>
+<p>The mint also cannot tell which logged issuances have already been spent. A forger can therefore claim against every blinded message the mint has ever signed, not only the outstanding ones.</p>
+<p><strong>Finding 3: seed-derived tokens can be rescued, within limits.</strong> If a wallet derives x and r from a seed, the holder can prove in zero knowledge that both come from one seed and that the resulting blinded message is in the mint's log. A forger would need a seed whose outputs satisfy the same equation, which means inverting the hash. The same idea, called seed-lifting, has been proposed for Bitcoin, where a forger would need a colliding BIP-32 seed [14]. All three Cashu derivation versions qualify [22], and so does every note made by Fedimint's client. With N messages in the log, a forger's work falls by a factor of N, which leaves a wide margin for any realistic log. Three limits apply:</p>
+<ul>
+<li><strong>The proof must start from the seed.</strong> A proof that only shows knowledge of x and r is worthless, because Finding 2 gives a forger a matching r for any x.</li>
+<li><strong>Only the wallet that blinded a token can rescue it, and only if it derived the blinding factor.</strong> A token that was received and not yet swapped was blinded under the sender's seed. A token with spending conditions was blinded with a random factor in all three Cashu implementations we read, so today it cannot be rescued by anyone.</li>
+<li><strong>The proof is heavy.</strong> It computes the scheme's curve operations inside the circuit: secp256k1 for earlier keysets, and both secp256k1 and BLS12-381 for current ones. The BIP32 derivation adds a curve multiplication of its own.</li>
+</ul>
+<p>Tokens made with random blinding factors have no such path.</p>
+<p><strong>Finding 4: no rescue is complete.</strong> Before a break is noticed, forged tokens can be swapped for fresh ones with honestly derived secrets. Those pass any later rescue check. A rescue can stop forgery after it is declared; it cannot undo forgery before. Only a system where every spend is hash-sound from the start closes this.</p>
+</section>
+<section>
+<h2 id="4-design-goals-and-threat-model">4. Design goals and threat model</h2>
+<p>Goals:</p>
+<ol start="1">
+<li>No secret whose exposure lets anyone create valid tokens.</li>
+<li>No single operator: a federation of guardians, with no threshold cryptography needed for issuance.</li>
+<li>Token soundness and unlinkability from hash functions only.</li>
+<li>Outstanding supply that anyone can count.</li>
+<li>The same payment flow: Lightning in, instant private transfers, Lightning out. Wallets do take on the work of following the tree (Section 5).</li>
+</ol>
+<p>The federation has n guardians, of whom at most f are faulty, with n ≥ 3f + 1. The adversary can break any elliptic-curve or pairing assumption, observe all network traffic, act as a user, and control up to f guardians. The federation is custodial: beyond f faulty guardians the guarantees weaken, and a colluding 2f + 1 can take the reserves outright, as in any federation today. Section 11 gives the thresholds and the guardrails. We do not defend against hash function breaks, a federation that refuses service, or theft of the reserve funds.</p>
+<p>"Keyless" means no issuance key. Guardians still hold keys for consensus and for the on-chain reserves. In our federation design the consensus keys are hash-based; the reserve keys are Bitcoin's own (Section 6).</p>
+</section>
+<section>
+<h2 id="5-construction">5. Construction</h2>
+<p>Let H be a domain-separated hash function. We propose SHA-256 throughout, so that commitments add no assumption beyond Bitcoin's own. Each tag is exactly 8 bytes and d is an 8-byte big-endian integer, so every field starts on a 32-bit word boundary inside SHA-256, which keeps the proof circuit simple.</p>
+<p><strong>Notes.</strong> A note has a denomination d (a power of two, public), a 256-bit secret s, a 256-bit blinder ρ, and a condition hash c (zero if unconditional).</p>
+<pre><code>commitment  cm = H("zap/note" ‖ d ‖ s ‖ ρ ‖ c)
+nullifier   nf = H("zap/null" ‖ s)
+node        n  = H("zap/node" ‖ left ‖ right)</code></pre>
+<p><strong>Tree.</strong> For each epoch and denomination, the federation keeps an append-only Merkle tree of commitments and a set of spent nullifiers. Both are public. Epochs play the role keysets play in Cashu.</p>
+<p><strong>Spend proof.</strong> To spend from the tree for denomination d, a wallet publishes nf and a zero-knowledge proof of this statement:</p>
+<blockquote><p>I know s, ρ, c and a Merkle path such that cm = H("zap/note" ‖ d ‖ s ‖ ρ ‖ c) is a leaf under root R, where d is the denomination of that tree; nf = H("zap/null" ‖ s); and condition c is satisfied. This proof is bound to the transaction it appears in.</p></blockquote>
+<p>R is any recent root. Fixing d to the tree's denomination means a commitment placed in the wrong tree can never be spent, so guardians do not need to check d when they append. Binding to the transaction stops an observer from lifting the proof onto a different one; Section 6 discusses how that binding is achieved inside a federation.</p>
+<p>The proof system is transparent and hash-based, configured for zero knowledge. It may be a STARK or a system of the Ligero family, such as Google's Longfellow [28]. In both, soundness needs no elliptic-curve assumption: the underlying interactive protocol is information-theoretically sound, and making it non-interactive relies on the hash behaving as a random oracle [24][12]. Two conditions keep the hash-only claim true. The prover's internal hash, used for its own Merkle commitments and challenges, must also be SHA-256, where several widely used provers default to newer arithmetic hashes. And zero knowledge must be switched on, which is not the default in every prover. On 8 December 2026 three provers met both conditions with SHA-256: Binius64, Plonky3 and Longfellow [29].</p>
+<p><strong>Operations.</strong></p>
+<div class="tablewrap"><table><thead><tr><th>Operation</th><th>Wallet sends</th><th>Federation does</th></tr></thead><tbody>
+<tr><td>Mint</td><td>A deposit, output commitments</td><td>Appends commitments</td></tr>
+<tr><td>Swap</td><td>Nullifiers and proofs, output commitments worth the inputs less the fee</td><td>Verifies, records nullifiers, appends outputs</td></tr>
+<tr><td>Melt</td><td>Nullifiers and proofs, a withdrawal request</td><td>Verifies, records nullifiers, pays out</td></tr>
+<tr><td>Send</td><td>Either hands over a note's opening, or swaps into commitments the receiver supplied</td><td>As swap</td></tr>
+</tbody></table></div>
+<p>When the receiver supplies the commitments, the sender never learns the new secrets, so the receiver does not need a second swap. A note handed over by its opening is not final: the sender still knows s and can spend it first, so the receiver must swap it, as with an ecash token today.</p>
+<p><strong>Path retrieval.</strong> A wallet needs the Merkle path for its leaf, and asking a guardian for one path reveals which leaf it holds. The baseline is to download the full leaf list for its denomination and epoch from any guardian or a mirror. Paths change as the tree grows, so the wallet must keep following new leaves until it spends. Wallets are therefore stateful in a way ecash wallets are not today. Epoch size sets both the download and the anonymity set, which is per denomination.</p>
+</section>
+<section>
+<h2 id="6-federation">6. Federation</h2>
+<p>We specify our own federation, built for a keyless mint, and use an existing framework only to prototype it. The reason is concrete and comes from reading that framework's code, described at the end of this section. Section 11 sets out what happens when guardians or users misbehave.</p>
+<p><strong>What guardians do.</strong> Guardians run a Byzantine fault tolerant consensus that puts transactions in one agreed order. Each guardian verifies every spend proof itself, checks that the nullifier is new, and appends the output commitments. Every honest guardian therefore holds the same trees and the same nullifier set.</p>
+<p><strong>No shared secret for issuance.</strong> Today's federations sign tokens with a threshold key: a key generation ceremony at setup, a share held by each guardian, and signature shares combined for every token. Finding 1 shows that the threshold does not survive a curve break, and the post-quantum replacement is new lattice cryptography [10]. A keyless federation needs none of it. Agreeing on an append-only list is the whole issuance protocol.</p>
+<p><strong>Design rules.</strong> The federation follows five rules.</p>
+<ol start="1">
+<li><strong>Validity is checked, not voted.</strong> A guardian accepts a spend because the proof verifies, not because other guardians say so. Faulty guardians can stall or reorder transactions, but they cannot make an honest guardian accept a spend without a valid proof.</li>
+<li><strong>A proof is bound to its transaction by a hash.</strong> A transaction has a body (nullifiers and output commitments) and witnesses (the proofs). Each proof takes the hash of the body as a public input. No signature is involved, so nothing about the binding depends on a curve.</li>
+<li><strong>Guardians sign with hash-based signatures.</strong> Consensus messages and epoch roots are signed with SLH-DSA, the stateless hash-based scheme standardised by NIST. Signatures are about 8 to 17 KB at the 128-bit level, against 64 bytes today. Which messages must carry one, and which can be authenticated more cheaply, is an open design question.</li>
+<li><strong>Transactions are sized for proofs.</strong> There is no small fixed cap. Bodies are kept in the ordered history; witnesses are stored beside it, so that they can later be aggregated or pruned without changing the history.</li>
+<li><strong>Lightning through hash locks.</strong> A Lightning gateway is an ordinary user of the federation. To pay out, a user locks a note that the gateway can claim by revealing the payment preimage, or that returns to the user after a timeout. To pay in, the gateway locks a note the same way in the other direction. Both use only the hash lock, time lock and owner lock of Section 8. In this simple form the receiver must be online to claim an incoming payment.</li>
+</ol>
+<p><strong>What stays on elliptic curves.</strong> The reserves are bitcoin in a multisignature wallet held by the guardians, and Bitcoin today offers only elliptic-curve signatures. Lightning itself is the same. Neither can be fixed by this design. The custody component is kept separate so that it can move to post-quantum Bitcoin scripts when they exist.</p>
+<p><strong>How to build it.</strong> We see three routes, in increasing order of work.</p>
+<div class="tablewrap"><table><thead><tr><th>Route</th><th>What it is</th><th>Result</th></tr></thead><tbody>
+<tr><td>Prototype</td><td>A module inside unmodified Fedimint</td><td>Tests proving time and guardian load; inherits the three limits below, and no proof fits its transactions</td></tr>
+<tr><td>Our federation, from Fedimint's base</td><td>Fedimint's consensus and custody code, which is MIT-licensed, with rules 2 to 4 changed in its core</td><td>The design above, reusing custody code that is already in production use</td></tr>
+<tr><td>Our federation, from nothing</td><td>New consensus, custody and client code</td><td>The design above, with the largest cost and the most risk in custody</td></tr>
+</tbody></table></div>
+<p>We propose the first route only as a quick experiment, since it has to verify proofs outside the ordered transaction, and the second to build the product. Custody is where federations lose money, and writing it again is hard to justify.</p>
+<p><strong>Why not simply a Fedimint module.</strong> Fedimint lets the token scheme be replaced: a module defines inputs, outputs and an audit of what it owes [26]. The keyless scheme maps onto that interface directly, with a commitment as an output and a nullifier with its proof as an input. But three things in Fedimint's core contradict the rules above.</p>
+<ol start="1">
+<li><strong>Transaction size.</strong> A Fedimint transaction is capped at just under 50,000 bytes. Published benchmarks put a spend proof at roughly 140 to 450 KB (Section 12), so no proof fits. The workaround is to verify proofs outside the ordered transaction and record the result with small consensus items, which makes validity voted and breaks rule 1.</li>
+<li><strong>Transaction authorisation.</strong> Every input must name a secp256k1 public key, and a transaction is authorised by Schnorr signatures under those keys. The transaction's identifier covers its inputs, so a proof carried in an input cannot be bound to it directly. A module can have the proof commit to a one-time key that then signs the transaction. Forgery stays impossible, but after a curve break someone who sees a transaction before it is ordered could re-sign it with different outputs. This breaks rule 2.</li>
+<li><strong>Guardian keys.</strong> Guardians sign each session of consensus history with secp256k1 Schnorr signatures and authenticate to each other with elliptic-curve transport keys. After a curve break, an attacker could present forged signed history to a client or auditor who is syncing. This breaks rule 3.</li>
+</ol>
+<p>A module is therefore hash-only in its token layer and no further. That is enough for a prototype and not enough for the claim in this paper's title.</p>
+<p><strong>A single operator</strong> is the case n = 1. The construction in Section 5 works unchanged as a stand-alone mint, and that may be the simplest way to benchmark it. We do not propose it as the product.</p>
+</section>
+<section>
+<h2 id="7-public-supply-audit">7. Public supply audit</h2>
+<p>Every leaf enters the tree through a deposit or a swap, and every exit is a nullifier. The federation's ordered transaction history is the log. Anyone who replays it can compute outstanding supply per denomination as leaves minus nullifiers.</p>
+<p>Fedimint's guardians already audit assets against liabilities among themselves and halt if liabilities exceed assets. That audit cannot see forged tokens under a threshold signature scheme. Here it can, and outsiders can run the token side of it too.</p>
+<p>A colluding quorum of 2f + 1 guardians can still append unbacked leaves, but they appear in the public count. Inflation cannot be hidden; it can only be declared. Whether the declared supply is backed is a proof-of-reserves question [3]. In a federation, value enters and leaves through on-chain transactions, so the count can be compared with the federation's holdings on Bitcoin. Section 11 defines a reserve statement, published at every epoch close, that lets anyone make the comparison.</p>
+<p>The audit has a cost. To confirm that swaps created no value, an auditor must verify every spend proof in the history. At the proof sizes in Section 12, a million spends is roughly 140 to 450 GB, and every guardian stores it too. Aggregating proofs per epoch would shrink this and is listed as an open problem.</p>
+<p>To stop a federation showing different trees to different users, roots are chained by epoch and anchored to Bitcoin. A proposed proof-of-liabilities specification for Cashu already uses epoch chaining and OpenTimestamps anchoring [5], and we adopt the same pattern.</p>
+</section>
+<section>
+<h2 id="8-spending-conditions-without-public-keys">8. Spending conditions without public keys</h2>
+<p>The condition hash c commits to a small script evaluated inside the proof:</p>
+<ul>
+<li><strong>Hash lock:</strong> reveal p such that H(p) = h.</li>
+<li><strong>Time lock:</strong> the federation's agreed time is past T.</li>
+<li><strong>Owner lock:</strong> prove knowledge of a secret w with H(w) = a, without revealing w. The value a works as a reusable address with no elliptic curve.</li>
+<li><strong>AND / OR</strong> of the above.</li>
+</ul>
+<p>A Cashu proposal for Cairo spending conditions has the mint verify a STARK proof that a program ran correctly, with the proof made in the browser [8]. It is a proposal with a proving library, not deployed practice, but it suggests server-side verification is practical.</p>
+<p><strong>Application: refundable bonds.</strong> A sender locks a note that can be spent two ways. The slash path needs a preimage held by the host and an owner lock held by a neutral beneficiary. The refund path needs the sender's owner lock after time T. The host can slash but not collect, the beneficiary can collect but not slash, and the sender is refunded by default. Authority is split, and no public key is involved. A first use is a refundable stake on security reports and pull requests.</p>
+</section>
+<section>
+<h2 id="9-migration-for-existing-mints">9. Migration for existing mints</h2>
+<p>A keyless federation is a new system. Existing mints and federations can add protection first.</p>
+<ol start="1">
+<li><strong>Keep issuance logs.</strong> A Cashu mint that supports restore already stores every blinded message [21]. Nutshell and CDK both enable restore by default, keep the record across keyset rotation, and delete only rows that were never signed; Fedimint records every blinded message in consensus [26]. The remaining risk is an operator pruning the database by hand. Tokens whose blinding the holder can re-derive are then rescuable within the limits of Finding 3.</li>
+<li><strong>Derive every blinding factor by hash.</strong> Wallets compute r from a seed [22] or as r = H(x ‖ ρ), for every output, including outputs with spending conditions. Nothing changes on the wire and no bytes are added. The change is in wallets: today all three Cashu implementations use a random r for outputs with spending conditions. The factor must depend on x; r = H(ρ) alone would leave only birthday-level protection against the attack described below. After a declared break, redemption reveals x as today and adds a zero-knowledge proof that some logged blinded message was built from x with a hash-derived r. The existing list of spent secrets still prevents double spending. To let holders build that proof without revealing which message is theirs, the mint publishes the list of logged blinded messages, which reveal nothing on their own.</li>
+<li><strong>Declare a break.</strong> The operator or the guardians switch to proof-only redemption. The trigger is a governance decision; public signals such as movement of long-exposed coins can inform it.</li>
+<li><strong>Move to keyless trees.</strong> Users reissue into a keyless federation at their own pace.</li>
+</ol>
+<p>A tempting alternative to step 2 is to have wallets attach a 32-byte commitment H(x ‖ ρ) to each blinded message for the mint to log. That is unsound. The mint signs blind, so it cannot check that the commitment is to the same x it is signing. A user could commit to a different x', spend x normally before the break, and redeem x' by membership proof afterwards, repeating this with every swap. Tying the proof to the blinded message does not help, because after a break a matching blinding factor exists for any x'. Deriving r by hash closes the gap: a second secret that fits the same blinded message would require inverting the hash.</p>
+<p>Finding 4 bounds what steps 1–3 achieve. Tokens issued with a random blinding factor stay unrescuable, which is the argument for changing wallets early.</p>
+</section>
+<section>
+<h2 id="10-security-analysis">10. Security analysis</h2>
+<ul>
+<li><strong>Unforgeability.</strong> A valid spend without an unspent logged commitment requires a hash collision or preimage, or a break of the proof system's soundness. There is no issuance key to steal, and no threshold of guardians holds one.</li>
+<li><strong>Double spending.</strong> Each note has one nullifier, and every honest guardian rejects repeats.</li>
+<li><strong>Unlinkability.</strong> The proof reveals nothing about which leaf is spent. Hash commitments are binding under collision resistance and hiding in the random-oracle model. Both properties are computational. This is weaker than the unconditional blinding of today's ecash.</li>
+<li><strong>Timing.</strong> Spending soon after minting, in a small tree, narrows the anonymity set. This is true of all ecash.</li>
+<li><strong>Faulty guardians.</strong> Up to f guardians can delay or reorder transactions. They cannot create tokens without a deposit or a valid proof. Beyond f the guarantees weaken: f + 1 can stall or attempt a split history, and a colluding 2f + 1 can append unbacked leaves, which are publicly countable, and take the reserves. Section 11 gives the thresholds and the federation's responses.</li>
+</ul>
+<p>Not protected:</p>
+<ul>
+<li><strong>Reserves held under elliptic-curve keys.</strong> This limits the whole proposal. Until Bitcoin moves to post-quantum keys, a curve break empties the federation's reserves however its tokens are issued. A keyless federation removes silent forgery; it is only as safe as Bitcoin's own migration.</li>
+<li><strong>Lightning.</strong> The Lightning network relies on elliptic curves. Inside the federation, gateway swaps use only hash and time locks, so a break affects payments in flight on the Lightning side, not the token supply.</li>
+<li><strong>The prototype.</strong> A module inside unmodified Fedimint inherits that software's curve assumptions for transaction authorisation and guardian signatures (Section 6).</li>
+<li><strong>Federation insolvency or exit, and transport security.</strong></li>
+</ul>
+</section>
+<section>
+<h2 id="11-misbehaviour-and-guardrails">11. Misbehaviour and guardrails</h2>
+<p>This section says who can do what, and what the federation does about it. With n = 3f + 1 guardians, three thresholds matter.</p>
+<div class="tablewrap"><table><thead><tr><th>Number of guardians acting together</th><th>What they can do</th></tr></thead><tbody>
+<tr><td>Up to f</td><td>Delay or reorder transactions. Nothing that touches funds or the token supply</td></tr>
+<tr><td>f + 1</td><td>Stall the federation by not taking part; pause new deposits. If they collude and can also split the network, sign two conflicting histories and spend the same note in each</td></tr>
+<tr><td>2f + 1</td><td>Change the guardian set, upgrade the software, enter withdraw-only mode. If they collude, move the reserves and append unbacked leaves outright</td></tr>
+</tbody></table></div>
+<p>For n = 4 these are 1, 2 and 3 guardians. For n = 7 they are 2, 3 and 5. Nobody at any threshold can make an honest guardian accept a spend without a valid proof.</p>
+<h3>Rules for guardians</h3>
+<p><strong>The manifest.</strong> A federation is defined by a manifest that every guardian signs: the guardian list with each operator's public identity and hash-based public key, the reserve wallet's descriptor, the hash of the software release, the fee schedule, the supply cap and the epoch length. The hash of the manifest is the federation's identifier, and wallets pin it. A wallet shows the manifest to the user before first use and labels a federation as unverified if its guardians are anonymous or fewer than four. Independence cannot be proved by cryptography; it is made a public, signed claim that operators answer for.</p>
+<p><strong>Changing guardians.</strong> A reconfiguration is a transaction signed by 2f + 1 current guardians and ordered by consensus. It carries the new manifest and takes effect at the next epoch boundary. The reserves move to the new wallet in one on-chain transaction signed by the old set. Because issuance has no shared key, nothing else has to be redone. A guardian can be removed without its consent, and wallets follow the chain of manifests, each signed by the set before it.</p>
+<p><strong>Fault proofs.</strong> Every consensus message is signed, so three kinds of misbehaviour leave evidence anyone can check: two conflicting signed messages for the same slot, a signed proposal that contains an invalid transaction, and a signed epoch root that does not follow from replaying the history. On seeing a fault proof, honest guardians stop accepting proposals from that guardian at once and write the proof into the history. Removal follows by reconfiguration. A split history is the serious case: it cannot be produced without at least f + 1 guardians signing conflicting messages, so it always names its authors.</p>
+<p><strong>Large withdrawals wait.</strong> An on-chain withdrawal above a size set in the manifest is signed one epoch after it is ordered. Guardians and mirrors exchange signed roots in the meantime, so a split history surfaces as a fault proof before the bitcoin leaves.</p>
+<p><strong>Supply cap.</strong> The manifest fixes the largest total supply the federation will carry. Every honest guardian refuses a deposit that would exceed it. The cap bounds what any failure can cost, and it is the federation's statement of how much trust it is asking for.</p>
+<p><strong>Reserve statement.</strong> At each epoch close the guardians sign the epoch root, the supply per denomination, and the list of reserve outputs on Bitcoin with the derivation data for each. Anyone with a Bitcoin node checks that each output is unspent, that it pays to a script derived from the manifest's descriptor, and that the total is at least the supply. Scripts under that descriptor can only be spent by the guardian quorum, so the coins cannot be borrowed for the count. Liabilities are public by construction (Section 7), and this makes assets public too. The excess of reserves over supply is the fees collected so far, and guardians may withdraw only that excess, in a logged transaction.</p>
+<p><strong>The turnstile.</strong> For every tree, the number of nullifiers can never exceed the number of leaves. A spend that would break this is rejected, that tree is frozen, and the event is published. It cannot happen unless a hash or the proof system has failed, so it is the federation's alarm for exactly the failure the rest of the design cannot see. It guarantees that no more value leaves a tree than entered it.</p>
+<p><strong>Pauses.</strong> There are two switches, and neither can freeze funds.</p>
+<ul>
+<li><em>Pause deposits:</em> f + 1 guardians. New value stops entering; swaps and withdrawals continue.</li>
+<li><em>Withdraw-only mode:</em> 2f + 1 guardians. Only withdrawals are processed. It is the first step of an orderly shutdown, which then runs for a notice period stated in the manifest and ends with a final signed and anchored state.</li>
+</ul>
+<p>Both expire after a fixed number of epochs unless renewed, and both are recorded in the history with their signatures. There is no switch that stops withdrawals while consensus is running.</p>
+<p><strong>Time.</strong> A time lock compares against the median of the guardians' clocks, agreed in consensus. With at most f faulty guardians the median always lies between two honest clocks.</p>
+<p><strong>Upgrades.</strong> A release is identified by its hash, and builds are reproducible so that anyone can confirm a guardian's binary matches the published source. A new release, a new circuit or a new prover takes effect only through reconfiguration, with at least one epoch of notice, and always starts a new epoch. Notes in older epochs stay spendable under the rules they were created with.</p>
+<h3>Rules for users and outsiders</h3>
+<p><strong>Fees.</strong> Every transaction pays a fee per input, set in the manifest, by making its outputs worth less than its inputs. The fee prices what a spend costs the federation: a proof of several hundred kilobytes stored by every guardian. Swapping one's own notes back and forth to fill storage therefore costs the attacker in proportion to the damage.</p>
+<p><strong>Stamps.</strong> A fee is only paid by a valid transaction, so invalid ones need a second defence. Each submission carries a small SHA-256 proof of work over the transaction body. Checking it takes microseconds; making it costs an honest phone a fraction of a second. Guardians raise the difficulty under load. This keeps the anti-spam mechanism inside the hash-only rule.</p>
+<p><strong>Check before proposing.</strong> A guardian verifies a transaction before it proposes it for ordering, cheap checks first: format, stamp, a recent root, an unspent nullifier, then the proof. A flood of invalid transactions therefore costs only the guardian that received it. A guardian that proposes an invalid transaction has signed a fault proof against itself.</p>
+<p><strong>Gateways.</strong> A Lightning gateway holds no special position. Every swap with one is a hash lock with a timeout (Section 6), so a gateway that disappears costs the user a delay and nothing else.</p>
+<h3>Rules for wallets</h3>
+<p>Guardians see network addresses and timing even though they cannot see which note is spent. Wallets therefore:</p>
+<ul>
+<li>fetch the leaf list in bulk from a mirror or a guardian, and never ask for a single path;</li>
+<li>send transactions through Tor or an oblivious relay by default;</li>
+<li>wait a random interval between receiving a note and spending it, unless the user overrides it;</li>
+<li>verify every root against the guardians' signatures and the Bitcoin anchor before using it.</li>
+</ul>
+<h3>If the federation disappears</h3>
+<p>The last anchored root and the public history outlive the guardians. A holder can prove ownership of an unspent note against that root with the same proof used for spending. This does not move any bitcoin, but it gives every holder a verifiable claim that a successor federation, the remaining guardians or a court can honour without trusting anyone's records.</p>
+<h3>What these rules do not do</h3>
+<ul>
+<li><strong>They do not stop 2f + 1 colluding guardians from taking the reserves, or f + 1 from attempting a split history.</strong> No custodial design does. The cap limits the loss, the withdrawal delay and reserve statement expose it within one epoch, fault proofs name who did it, and the manifest says who is answerable.</li>
+<li><strong>They do not recover funds if more than f guardians are lost for good.</strong> Guardians keep offline key backups, and n is chosen so that f is comfortable.</li>
+<li><strong>They do not prevent a forger with a broken proof system from spending other holders' notes.</strong> The turnstile stops them taking more than was deposited and raises the alarm; it does not make the earlier holders whole.</li>
+</ul>
+</section>
+<section>
+<h2 id="12-expected-costs">12. Expected costs</h2>
+<p>These are expectations drawn from published benchmarks of neighbouring statements, collected in a companion survey [29]. We have not measured our own statement.</p>
+<div class="tablewrap"><table><thead><tr><th>Item</th><th>Deployed ecash</th><th>Keyless federation</th></tr></thead><tbody>
+<tr><td>Spend message</td><td>A few hundred bytes</td><td>Roughly 140–450 KB per proof, depending on the prover [27][28]</td></tr>
+<tr><td>Wallet work per spend</td><td>Negligible</td><td>One proof; 70–270 ms on laptop-class processors in published data, probably under a second on a recent phone, not yet measured</td></tr>
+<tr><td>Wallet memory while proving</td><td>Negligible</td><td>Tens of MB to about 400 MB, depending on the prover</td></tr>
+<tr><td>Wallet state</td><td>Its own tokens</td><td>Its notes plus the leaf list, kept in sync</td></tr>
+<tr><td>Guardian work per spend</td><td>One curve multiplication or pairing check</td><td>One proof verification of tens of milliseconds, by every guardian</td></tr>
+<tr><td>Guardian storage</td><td>Small records</td><td>Every proof, on every guardian</td></tr>
+<tr><td>Guardian signatures</td><td>64 bytes</td><td>About 8–17 KB each</td></tr>
+<tr><td>Fee and anti-spam</td><td>Optional fee</td><td>A fee per input and a small proof-of-work stamp on every submission</td></tr>
+<tr><td>Setup</td><td>Key generation ceremony for the signing key</td><td>None for issuance</td></tr>
+<tr><td>Privacy</td><td>Unconditional</td><td>Computational</td></tr>
+<tr><td>Offline hand-off</td><td>Tiny token</td><td>Small note; proof made at spend</td></tr>
+<tr><td>Supply audit</td><td>Internal; blind to forgery</td><td>Public; auditor verifies every proof</td></tr>
+</tbody></table></div>
+<p>Using SHA-256 inside the proof is slower than a proof-friendly hash. We accept that cost to avoid a younger assumption, and will measure it.</p>
+<p>Our statement is 43 SHA-256 compressions at tree depth 20 and 67 at depth 32. Size and speed pull in different directions among the provers that qualify [29]:</p>
+<ul>
+<li><strong>Binius64</strong> is the fastest in the Ethereum Foundation's client-side benchmark: 67 ms, 425 KB and 260 MB for 33 compressions in zero knowledge, at 96 bits of security [27].</li>
+<li><strong>Longfellow</strong> has the smallest proofs: 138 KB, 134 ms and 42 MiB for a complete credential presentation, a statement of similar weight, and about 4 ms per SHA-256 compression on one core [28]. Its SHA-256-only version is not final.</li>
+<li><strong>Plonky3</strong> has no published figure for SHA-256 in zero knowledge.</li>
+</ul>
+<p>A recent survey gives 50–200 KB as a rough figure for STARK proofs [11]. That holds only for the smallest of these. No hash-based zero-knowledge prover in the published data is near 45 KB.</p>
+</section>
+<section>
+<h2 id="13-related-work-and-novelty">13. Related work and novelty</h2>
+<div class="tablewrap"><table><thead><tr><th>Work</th><th>Contribution</th><th>Difference here</th></tr></thead><tbody>
+<tr><td>Sander and Ta-Shma, 1999 [1]</td><td>Signature-free ecash where the bank holds no secret</td><td>Practical proofs, a federation, break analysis</td></tr>
+<tr><td>Fedimint [26]</td><td>Federated ecash with threshold blind signatures and replaceable modules</td><td>A federation with no issuance key and hash-based guardian signatures; Fedimint's code is the prototype vehicle and a possible base</td></tr>
+<tr><td>Bank of Canada, 2023 [2]</td><td>Quantum-safe secret-free credentials from a Merkle tree and membership proofs</td><td>Money rather than credentials; Bitcoin setting</td></tr>
+<tr><td>Lattice threshold blind signatures, 2025 [10]</td><td>First post-quantum threshold blind signature</td><td>Hash-only; no threshold cryptography for issuance</td></tr>
+<tr><td>Note-and-nullifier pools [13], including a post-quantum one built on STARKs [25]</td><td>Merkle-tree notes spent by nullifier, on blockchains</td><td>A custodial federation; no chain of its own</td></tr>
+<tr><td>Blind Spots in Blind Signatures, 2026 [7]</td><td>A system-level security analysis of deployed Chaumian ecash</td><td>Our analysis assumes the curve itself is broken</td></tr>
+<tr><td>Google Longfellow [28]</td><td>Hash-based zero-knowledge proofs of SHA-256 and signatures, run on phones for identity credentials</td><td>A candidate proof system here; applied to money</td></tr>
+<tr><td>Seed-lifting [14]</td><td>Rescue for Bitcoin coins</td><td>Applied to ecash tokens</td></tr>
+</tbody></table></div>
+<p>The keyless concept is 27 years old. We claim only the application to a Bitcoin federation, the analysis in Section 3, the migration path, and the federation design in Sections 6 and 11. A limited search on 8 December 2026 found no proposal or implementation of this design for Cashu or Fedimint; that does not establish priority.</p>
+</section>
+<section>
+<h2 id="14-limitations-and-open-problems">14. Limitations and open problems</h2>
+<ul>
+<li>The cost of hash-based guardian signatures in consensus, and which messages need them.</li>
+<li>How much of an existing federation's code, custody above all, can be reused safely once its core is changed.</li>
+<li>Receiving a Lightning payment while the receiver is offline.</li>
+<li>Private path retrieval without downloading the full leaf list.</li>
+<li>The choice of prover, and concrete post-quantum security parameters for it. The fastest published figures are at 96 bits.</li>
+<li>History growth, and whether per-epoch proof aggregation is worth its complexity.</li>
+<li>Hidden amounts, which need in-proof arithmetic and complicate the supply count.</li>
+<li>A penalty for guardians that a neutral party can enforce. Bitcoin offers no such party, so the design relies on public identity, the supply cap and fault proofs.</li>
+<li>Independent verifier implementations, so that one software bug cannot accept a false proof.</li>
+<li>Fee levels and stamp difficulty that deter abuse without burdening small payments.</li>
+<li>Whether phone-class proving is fast enough for tap-to-pay.</li>
+<li>The cost of the rescue proof in Section 9, which computes one or two foreign curves inside the circuit.</li>
+<li>Tokens the holder did not blind, which no rescue covers.</li>
+<li>Fedimint's newer mint module, which we examined only far enough to see that it also records issuances.</li>
+</ul>
+</section>
+<section>
+<h2 id="15-evaluation-plan">15. Evaluation plan</h2>
+<p>Hypotheses, with thresholds to be fixed before measurement:</p>
+<ul>
+<li><strong>H1.</strong> A mid-range phone produces a spend proof in a few seconds. Published phone measurements of a comparable statement are under one second [28]; our statement has not been measured on a phone.</li>
+<li><strong>H2.</strong> A proof of our exact statement, at the security level we fix, is at most 450 KB with every qualifying prover and at most 200 KB with at least one.</li>
+<li><strong>H3.</strong> An independent auditor replaying the public history reproduces the federation's stated supply.</li>
+<li><strong>H4.</strong> A seed-derivation rescue proof is feasible for at least one deployed wallet.</li>
+<li><strong>H5.</strong> A four-guardian test federation processes keyless spends with verification taking tens of milliseconds per guardian.</li>
+<li><strong>H6.</strong> Consensus with hash-based guardian signatures keeps up with the federation's normal transaction rate.</li>
+<li><strong>H7.</strong> The proof-of-work stamp costs a mid-range phone under a quarter of a second, and a guardian rejects an invalid submission in under a millisecond when the stamp or format is wrong.</li>
+</ul>
+<p>If H1 fails badly, the project narrows to desktop wallets and automated agents, or stops. Published data already shows that proofs exceed 45 KB, so a prototype inside unmodified Fedimint must use the weaker out-of-transaction verification described in Section 6, and only our own federation can carry proofs properly.</p>
+<p>Milestones:</p>
+<ol start="1">
+<li>Publish this design and seek review from Fedimint and Cashu developers and from cryptographers.</li>
+<li>Reference circuit and benchmarks on Binius64, Longfellow and Plonky3: proof size, memory, and proving time on a laptop and on a phone.</li>
+<li>Prototype: a keyless module and command-line client inside unmodified Fedimint, on a test federation whose guardians the authors run, on a test network.</li>
+<li>Draft specification for hash-derived blinding factors and rescue proofs in existing mints.</li>
+<li>Our federation: digest-bound transactions, proof-sized transactions, hash-based guardian signatures and the guardrails of Section 11, starting from Fedimint's code.</li>
+<li>Independent guardians, an independent audit, then a public test federation with small limits.</li>
+<li>The refundable-bond application.</li>
+</ol>
+</section>
+<section>
+<h2 id="16-conclusion">16. Conclusion</h2>
+<p>Ecash gives Bitcoin its strongest privacy and its quietest failure mode, and a federation gives it its strongest custody. A keyless federation removes the one secret whose loss is invisible, and with it the need for threshold cryptography in issuance. The price is larger messages, heavier wallets, computational privacy and large guardian signatures, and the reserves remain only as safe as Bitcoin's own keys. The idea is old; proof systems have only recently made it practical. Published benchmarks suggest it is fast enough. How small the proofs can be made, and at what security level, is the empirical question this project is designed to answer.</p>
+</section>
+<section class="references">
+<h2 id="references">References</h2>
+<ol start="1">
+<li>Sander, Ta-Shma. <a href="https://www.cs.tau.ac.il/%7Eamnon/Papers/ST.crypto99.pdf">Auditable, Anonymous Electronic Cash (Extended Abstract)</a>. CRYPTO 1999, LNCS 1666, pp. 555–572.</li>
+<li>Kazmi, Minwalla. <a href="https://www.bankofcanada.ca/wp-content/uploads/2023/09/swp2023-50.pdf">Anonymous Credentials: Secret-Free and Quantum-Safe</a>. Bank of Canada Staff Working Paper 2023-50.</li>
+<li>Grunspan, Pérez-Marco. <a href="https://arxiv.org/abs/2306.12783">Proof of reserves and non-double spends for Chaumian Mints</a>. arXiv 2306.12783, June 2023. Withdrawn by the authors, who report an error.</li>
+<li>calle. <a href="https://gist.github.com/callebtc/ed5228d1d8cbaade0104db5d1cf63939">A Proof of Liabilities Scheme for Ecash Mints</a>.</li>
+<li>A proposed Cashu proof-of-liabilities specification, as posted and discussed on <a href="https://stacker.news/items/1452462">Stacker News</a>, 2026. It is a proposal, not part of the Cashu specifications.</li>
+<li>conduition. <a href="https://conduition.io/code/cashu-disclosure/">Vulnerabilities in the Cashu ECash Protocol</a>.</li>
+<li>Chen, Zhang, Cheng. <a href="https://eprint.iacr.org/2026/2174">Blind Spots in Blind Signatures: A System-Level Security Analysis of Deployed Chaumian Ecash</a>. ePrint 2026/2174.</li>
+<li>Cashu. <a href="https://blog.cashu.space/bringing-zero-knowledge-proofs-to-cashu/">Bringing Zero Knowledge Proofs to Cashu</a>.</li>
+<li>calle (@callebtc). <a href="https://x.com/callebtc/status/2075609440091554107">Post on X</a>, 10 July 2026.</li>
+<li>Faller, Niot, Reichle. <a href="https://eprint.iacr.org/2025/1566">Lattice-based Threshold Blind Signatures</a>. ePrint 2025/1566.</li>
+<li>Chatzigiannis, Alamati, Chakraborty, Le. <a href="https://arxiv.org/abs/2610.02435">SoK: Stablecoins in the Quantum Era</a>. arXiv 2610.02435, October 2026.</li>
+<li>StarkWare. <a href="https://quantum.starkware.co/foundations">Why Starknet's proving layer is post-quantum</a>.</li>
+<li>Ray. <a href="https://eprint.iacr.org/2026/2596">ANNULAR: Post-Quantum Private Transactions from Isogenies with Recursive Batch Verification</a>. ePrint 2026/2596.</li>
+<li>Ivezic. <a href="https://postquantum.com/quantum-threat-crypto/fixing-bitcoin-pqc-migration/">Fixing Bitcoin: The Post-Quantum Migration Technical Roadmap</a>. May 2026.</li>
+<li>AbitGreedy. <a href="https://www.abitgreedy.com/crypto-crash-december-2026">Why Is Crypto Crashing? The December 2026 Sell-Off Explained</a>. 6 December 2026.</li>
+<li>Hollerith. <a href="https://finance.yahoo.com/markets/crypto/article/bitcoin-slips-below-47000-as-computing-risk-lingers-145643902.html">Bitcoin slips below $47,000 as quantum computing risk lingers</a>. Yahoo Finance, 7 December 2026.</li>
+<li>Poinsot, Fields, Sanders, Nick, Corallo, Ford, Murch, Wuille, Ruffing. <a href="https://delvingbitcoin.org/t/joint-statement-on-post-quantum-signature-prioritization/3166">Joint statement on post-quantum signature prioritization</a>. Delving Bitcoin, 3 December 2026.</li>
+<li>Spark. <a href="https://www.spark.money/glossary/blind-signature">Blind Signature glossary</a>.</li>
+<li>Gupta. <a href="https://www.cnbc.com/2026/12/07/bitcoin-rebounds-ai-encryption.html">Bitcoin briefly tops $48,000 as AI labs calm encryption panic, but choppy trading ahead</a>. CNBC, 7 December 2026.</li>
+<li>Cashu. <a href="https://github.com/cashubtc/nuts/blob/main/00.md">NUT-00: Notation, Utilization, and Terminology</a>. As of 5 December 2026.</li>
+<li>Cashu. <a href="https://github.com/cashubtc/nuts/blob/main/09.md">NUT-09: Restore signatures</a>.</li>
+<li>Cashu. <a href="https://github.com/cashubtc/nuts/blob/main/13.md">NUT-13: Deterministic Secrets</a>, with the <a href="https://github.com/cashubtc/nuts/blob/main/legacy/13.md">legacy version</a> for earlier keysets.</li>
+<li>Jakobsson, Yung. <a href="https://doi.org/10.1145/238168.238191">Revokable and versatile electronic money (extended abstract)</a>. 3rd ACM Conference on Computer and Communications Security, 1996, pp. 76–87.</li>
+<li>Ben-Sasson, Bentov, Horesh, Riabzev. <a href="https://eprint.iacr.org/2018/046">Scalable, transparent, and post-quantum secure computational integrity</a>. ePrint 2018/046.</li>
+<li><a href="https://neptune.cash/">Neptune Cash</a>.</li>
+<li>Source code read on 8 December 2026: <a href="https://github.com/cashubtc/nutshell">Nutshell</a> at eca2716, <a href="https://github.com/cashubtc/cdk">CDK</a> at 7380b1f, <a href="https://github.com/cashubtc/cashu-ts">cashu-ts</a> at ef1c6f2, <a href="https://github.com/fedimint/fedimint">Fedimint</a> at 3643a20.</li>
+<li>Ethereum Foundation. <a href="https://ethproofs.org/csp-benchmarks">Client-side proving benchmarks</a>. Results of 2 November 2026; code at <a href="https://github.com/privacy-ethereum/csp-benchmarks">privacy-ethereum/csp-benchmarks</a>.</li>
+<li>Google. <a href="https://github.com/google/longfellow-zk">Longfellow ZK</a>, with its <a href="https://github.com/google/longfellow-zk/blob/main/docs/content/en/docs/benchmarks.md">benchmarks</a> and <a href="https://github.com/google/longfellow-zk/blob/main/rust/README.md">version 2 performance table</a>; Frigo, shelat. <a href="https://eprint.iacr.org/2024/2010">Anonymous credentials from ECDSA</a>. ePrint 2024/2010; IACR Communications in Cryptology 3(1), 2026.</li>
+<li>Zapping: Spend-Proof Survey and Estimate. Companion document, <a href="/survey/">Prover Survey</a>, 8 December 2026.</li>
+</ol>
+</section>
+  </article>
+</main>
+
+<div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+<footer class="foot">
+  <div class="row">
+    <p class="serial">Open-source software · MIT · offered as is · <a href="/legal/">no custody, no warranty</a> · test sats only</p>
+    <p class="serial"><a href="/">Home</a> · <a href="/play/">Wallet</a> · <a href="/use-cases/">Use cases</a> · <a href="/audit/">Audit</a> · <a href="/app/">App</a> · <a href="/paper/">Whitepaper</a> · <a href="/survey/">Survey</a> · <a href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">GitHub</a></p>
+  </div>
+</footer>
+
+<script type="module">
+import { initChrome } from "/js/ui.js";
+initChrome();
+</script>
+</body>
+</html>

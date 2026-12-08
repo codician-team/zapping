@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you refer to this work, please cite the whitepaper as below."
+title: "Zapping: A Keyless, Hash-Only Federated Ecash Mint for Bitcoin"
+abstract: >-
+  A design for Bitcoin ecash in which no secret key can create tokens. Tokens
+  are SHA-256 commitments in a public append-only tree; a spend is a
+  zero-knowledge proof of membership plus a one-time nullifier. Includes a
+  break analysis of deployed ecash under elliptic-curve compromise, a migration
+  path for existing mints, and a federation design with rules for misbehaviour.
+type: software
+version: "1.2"
+date-released: "2026-12-08"
+license: MIT
+url: "https://zapp.ing"
+repository-code: "https://github.com/codician-team/zapping"
+authors:
+  - name: "The Zapping project"
+keywords:
+  - bitcoin
+  - ecash
+  - chaumian ecash
+  - cashu
+  - fedimint
+  - post-quantum
+  - quantum-resistant
+  - zero-knowledge
+  - STARK
+  - Plonky3
+  - SHA-256
+  - Merkle tree
+  - nullifier
+  - lightning-network
+  - privacy

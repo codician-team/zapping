@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Audit the Zapping mint · replay every transaction yourself</title>
+<meta name="description" content="Your browser downloads every transaction the Zapping mint has accepted, verifies each zero-knowledge spend proof, rebuilds the Merkle roots and recounts the supply.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="theme-color" content="#e9e7f2">
+<link rel="canonical" href="https://zapp.ing/audit/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Zapping, summarised for language models">
+<meta property="og:site_name" content="Zapping">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://zapp.ing/audit/">
+<meta property="og:title" content="Audit the Zapping mint · replay every transaction yourself">
+<meta property="og:description" content="Your browser downloads every transaction the Zapping mint has accepted, verifies each zero-knowledge spend proof, rebuilds the Merkle roots and recounts the supply.">
+<meta property="og:image" content="https://zapp.ing/press/banner.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Audit the Zapping mint · replay every transaction yourself">
+<meta name="twitter:description" content="Your browser downloads every transaction the Zapping mint has accepted, verifies each zero-knowledge spend proof, rebuilds the Merkle roots and recounts the supply.">
+<meta name="twitter:image" content="https://zapp.ing/press/banner.png">
+<meta name="twitter:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://zapp.ing/audit/#webpage", "url": "https://zapp.ing/audit/", "name": "Audit the Zapping mint · replay every transaction yourself", "description": "Your browser downloads every transaction the Zapping mint has accepted, verifies each zero-knowledge spend proof, rebuilds the Merkle roots and recounts the supply.", "inLanguage": "en-GB", "isPartOf": {"@type": "WebSite", "@id": "https://zapp.ing/#site", "name": "Zapping", "url": "https://zapp.ing/"}, "publisher": {"@type": "Organization", "@id": "https://zapp.ing/#org", "name": "The Zapping project", "url": "https://zapp.ing/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Zapping", "item": "https://zapp.ing/"}, {"@type": "ListItem", "position": 2, "name": "Audit", "item": "https://zapp.ing/audit/"}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/icons/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zapping">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="/fonts/martian-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bodoni-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/zap.css">
+</head>
+<body>
+<div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Zapping, home">Zapping<i></i></a>
+  <nav aria-label="Main">
+    <a href="/play/">Wallet</a>
+    <a href="/use-cases/">Use cases</a>
+    <a href="/widgets/">Widgets</a>
+    <a href="/audit/" aria-current="page">Audit</a>
+    <a href="/app/">App</a>
+    <a href="/paper/">Whitepaper</a>
+    <a class="gh" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener" title="Source code on GitHub"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="live off" href="/audit/" title="The mint, live"><span>Mint · … notes</span></a>
+  </nav>
+</header>
+
+<main>
+  <div class="band hero" style="align-items: start;">
+    <div class="stack in">
+      <p class="serial">Auditor · epoch <b>mutinynet-1</b> · claimed seal <b data-short="seal">…</b></p>
+      <h1 class="h2">Do not trust the mint. <em>Count it.</em></h1>
+      <p class="lede">This page downloads every transaction the mint has ever accepted and replays all of them in your browser. Then it compares what it finds with what the mint claims.</p>
+      <div class="row"><button class="btn" id="run">Run the audit</button><a class="btn ghost" href="/api/log">See the raw log</a></div>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+      <p class="muted hash" id="detail" style="max-width: 64ch; font-size: 0.8rem; line-height: 1.6;"></p>
+    </div>
+    <div class="stack">
+      <div class="sealbox medallion" style="width: min(100%, 560px);" title="Engraved from the mint's seal hash. The dial has one sector per note size, one reed per note sealed in it; spent notes in red.">
+        <canvas id="seal" role="img" aria-label="An engraving of the mint's seal"></canvas>
+        <i class="reg tl" aria-hidden="true"></i><i class="reg tr" aria-hidden="true"></i><i class="reg bl" aria-hidden="true"></i><i class="reg br" aria-hidden="true"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+
+  <section style="padding-top: clamp(26px, 4vw, 54px);">
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">The checks</p>
+        <div class="checks" id="checks"></div>
+        <p class="serial">The tape</p>
+        <div class="tape" id="tape" aria-label="Every replayed transaction"></div>
+      </div>
+      <div class="stack">
+        <p class="serial">Tree by tree</p>
+        <div class="panel lift tablewrap">
+          <table>
+            <thead><tr><th>Note</th><th>Sealed</th><th>Spent</th><th>Our root</th><th>Mint's root</th><th></th></tr></thead>
+            <tbody id="table"><tr><td colspan="6" class="muted">Run the audit to fill this in.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="prose muted" style="font-size: 0.92rem;">
+          <p>Every spend carries a zero-knowledge proof instead of the note's secrets. The auditor downloads each proof, checks it against a root it rebuilt itself, and verifies it here, so it learns no more than the mint did: which one-time codes were used, never which notes. Transactions from before proofs were switched on still show the entry they opened.</p>
+          <p>The audit proves the token count from scratch. The reserve, the test sats in the mint's Lightning node, is the node's own report, shown next to the supply: the mint gives out free test sats only while the node holds more than every note can claim.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+<footer class="foot">
+  <div class="row">
+    <p class="serial">Open-source software · MIT · offered as is · <a href="/legal/">no custody, no warranty</a> · test sats only</p>
+    <p class="serial"><a href="/">Home</a> · <a href="/play/">Wallet</a> · <a href="/paper/">Whitepaper</a> · <a href="/use-cases/">Use cases</a> · <a href="/survey/">Survey</a> · <a href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">GitHub</a></p>
+  </div>
+</footer>
+
+<script type="module">
+import { start } from "/js/audit.js";
+start();
+</script>
+</body>
+</html>

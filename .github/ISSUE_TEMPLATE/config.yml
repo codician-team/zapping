@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Try it live
+    url: https://zapp.ing/use-cases/
+    about: Five working use cases on the live test mint.
+  - name: Read the whitepaper
+    url: https://zapp.ing/paper/
+    about: The full design, the break analysis and the costs.

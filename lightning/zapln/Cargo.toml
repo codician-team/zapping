@@ -1,0 +1,21 @@
+[package]
+name = "zapln"
+version = "0.1.0"
+edition = "2021"
+description = "Zapping's Lightning node: LDK Node with a small JSON API for the mint"
+license = "MIT"
+publish = false
+repository = "https://github.com/codician-team/zapping"
+homepage = "https://zapp.ing"
+
+[dependencies]
+ldk-node = "0.7.1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time"] }
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+getrandom = "0.2"
+
+[profile.release]
+opt-level = 2
+codegen-units = 4

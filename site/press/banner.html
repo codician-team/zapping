@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zapping banner</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/css/zap.css">
+<style>
+  /* The hologram: intaglio ink, one iridescent engraved ring, and the foil
+     security thread, as on the app icon. 1280 x 640 for link previews. */
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body { padding: 0; background: #1b1340; }
+  body::before { display: none; }
+  .card { position: relative; width: 1280px; height: 640px; display: grid; grid-template-columns: 1fr 600px; align-items: center; padding: 0 0 0 104px; overflow: hidden;
+    background: radial-gradient(900px 520px at 78% 50%, rgba(124, 92, 255, 0.22), transparent 62%), radial-gradient(700px 420px at 0% 100%, rgba(31, 211, 166, 0.10), transparent 60%), #1b1340; }
+  .card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(233, 231, 242, 0.035) 0 1px, transparent 1px 4px); }
+  .bthread { position: absolute; inset: 0 auto 0 0; width: 26px; background: var(--foil); background-size: 100% 300%; box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.35); }
+  .bthread::after { content: "ZAPPING · KEYLESS · HASH-ONLY · ZAPPING · KEYLESS · HASH-ONLY · ZAPPING · KEYLESS · HASH-ONLY · ZAPPING · KEYLESS · HASH-ONLY · "; position: absolute; left: 50%; top: 0; white-space: nowrap; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); font: 700 9px/1 var(--mono); letter-spacing: 0.22em; color: rgba(27, 19, 64, 0.8); }
+  .words { position: relative; z-index: 1; display: grid; gap: 26px; }
+  .words .serial { font-size: 15px; color: rgba(233, 231, 242, 0.72); }
+  .words h1 { font: 500 104px/0.9 var(--display); letter-spacing: -0.035em; font-variation-settings: "opsz" 96; color: #f5f4fb; }
+  .words h1 em { font-style: italic; font-weight: 400; background: linear-gradient(100deg, #ff4d9d 0%, #ffb23e 30%, #1fd3a6 60%, #7c5cff 90%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 0.06em; }
+  .words p { font: 400 27px/1.32 var(--text); max-width: 600px; color: rgba(233, 231, 242, 0.86); }
+  .words .url { font: 600 17px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: #f5f4fb; border: 2px solid rgba(233, 231, 242, 0.85); padding: 12px 16px 11px; border-radius: 4px; justify-self: start; box-shadow: 5px 5px 0 rgba(124, 92, 255, 0.55); }
+  .seal { position: relative; width: 640px; height: 640px; margin-right: -40px; }
+  .seal canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="bthread"></div>
+  <div class="words">
+    <p class="serial">Open source · keyless, hash-only ecash for Bitcoin</p>
+    <h1>Cash with<br><em>no key</em> to steal.</h1>
+    <p>Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks.</p>
+    <span class="url">zapp.ing</span>
+  </div>
+  <div class="seal"><canvas id="c"></canvas></div>
+</div>
+<script type="module">
+// The same ring as the app icon (tools/build_icons.py), larger and finer.
+const c = document.getElementById("c"), ctx = c.getContext("2d");
+const S = 1280; c.width = S; c.height = S;
+const cx = S / 2, cy = S / 2;
+const foil = ctx.createLinearGradient(0, 0, S, S);
+[["#ff4d9d", 0], ["#ffb23e", 0.3], ["#1fd3a6", 0.55], ["#7c5cff", 0.8], ["#ff4d9d", 1]].forEach(([col, at]) => foil.addColorStop(at, col));
+function ring(R, A, n, strands, width, stroke, phase = 0, alpha = 1) {
+  ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.globalAlpha = alpha;
+  const delta = Math.PI / strands;
+  for (let j = 0; j < strands; j++) {
+    ctx.beginPath();
+    for (let i = 0; i <= 1440; i++) {
+      const th = (i / 1440) * Math.PI * 2;
+      const r = R + A * Math.cos(n * th + phase + j * delta);
+      const x = cx + r * Math.cos(th), y = cy + r * Math.sin(th);
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+// an outer fine guilloché band, the main foil ring, and a quiet inner lathe
+ring(560, 26, 23, 9, 1.4, foil, 0.4, 0.5);
+ring(410, 92, 7, 5, 15, foil);
+ring(410, 92, 7, 5, 3, "rgba(255,255,255,0.22)", 0.12);
+ring(410, 92, 7, 26, 1.1, "rgba(245,244,251,0.18)", 0.06);
+ring(190, 18, 12, 14, 1.2, foil, 0.9, 0.55);
+document.body.dataset.ready = "1";
+</script>
+</body>
+</html>

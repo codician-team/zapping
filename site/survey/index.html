@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spend-proof survey · hash-only zero-knowledge provers for Zapping</title>
+<meta name="description" content="Which zero-knowledge proof systems use SHA-256 only and give real zero knowledge, and what published benchmarks say about proof size and proving time.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="theme-color" content="#e9e7f2">
+<link rel="canonical" href="https://zapp.ing/survey/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Zapping, summarised for language models">
+<meta property="og:site_name" content="Zapping">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://zapp.ing/survey/">
+<meta property="og:title" content="Spend-proof survey · hash-only zero-knowledge provers for Zapping">
+<meta property="og:description" content="Which zero-knowledge proof systems use SHA-256 only and give real zero knowledge, and what published benchmarks say about proof size and proving time.">
+<meta property="og:image" content="https://zapp.ing/press/banner.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<meta property="article:published_time" content="2026-12-08">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Spend-proof survey · hash-only zero-knowledge provers for Zapping">
+<meta name="twitter:description" content="Which zero-knowledge proof systems use SHA-256 only and give real zero knowledge, and what published benchmarks say about proof size and proving time.">
+<meta name="twitter:image" content="https://zapp.ing/press/banner.png">
+<meta name="twitter:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "@id": "https://zapp.ing/survey/#article", "headline": "Zapping: Spend-Proof Survey and Estimate", "name": "Zapping: Spend-Proof Survey and Estimate", "description": "Which zero-knowledge proof systems use SHA-256 only and give real zero knowledge, and what published benchmarks say about proof size and proving time.", "url": "https://zapp.ing/survey/", "mainEntityOfPage": "https://zapp.ing/survey/", "inLanguage": "en-GB", "image": "https://zapp.ing/press/banner.png", "author": {"@type": "Organization", "@id": "https://zapp.ing/#org", "name": "The Zapping project", "url": "https://zapp.ing/"}, "publisher": {"@type": "Organization", "@id": "https://zapp.ing/#org", "name": "The Zapping project", "url": "https://zapp.ing/"}, "isPartOf": {"@type": "WebSite", "@id": "https://zapp.ing/#site", "name": "Zapping", "url": "https://zapp.ing/"}, "isAccessibleForFree": true, "about": [{"@type": "Thing", "name": "Bitcoin"}, {"@type": "Thing", "name": "Ecash"}, {"@type": "Thing", "name": "Post-quantum cryptography"}, {"@type": "Thing", "name": "Zero-knowledge proof"}, {"@type": "Thing", "name": "Lightning Network"}], "datePublished": "2026-12-08", "dateModified": "2026-12-08", "abstract": "Speed is very likely fine. Two SHA-256-based, zero-knowledge provers handle a statement of our size in 70 to 270 ms on a laptop-class processor. A few seconds on a phone (hypothesis H1) looks comfortable, but nobody has published a phone measurement for our kind of statement. Under 45 KB is not achievable. No hash-based zero-knowledge prover in the published data comes close. A spend proof cannot ride inside an unmodified Fedimint transaction, which is capped at about 50 KB. Proof size depends on the family of prover. The fastest one gives about 430 KB. A slower-growing design from Google gives about 140 KB for a comparable statement. A commonly quoted range of 50–200 KB holds only for the second kind."}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Zapping", "item": "https://zapp.ing/"}, {"@type": "ListItem", "position": 2, "name": "Prover survey", "item": "https://zapp.ing/survey/"}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/icons/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zapping">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="/fonts/martian-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bodoni-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/zap.css">
+</head>
+<body>
+<div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Zapping, home">Zapping<i></i></a>
+  <nav aria-label="Main">
+    <a href="/play/">Wallet</a>
+    <a href="/use-cases/">Use cases</a>
+    <a href="/widgets/">Widgets</a>
+    <a href="/audit/">Audit</a>
+    <a href="/app/">App</a>
+    <a href="/paper/">Whitepaper</a>
+    <a class="gh" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener" title="Source code on GitHub"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="live off" href="/audit/" title="The mint, live"><span>Mint · … notes</span></a>
+  </nav>
+</header>
+
+<div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+
+<main class="doc">
+  <nav class="toc" aria-label="Contents">
+    <span class="serial">Prover survey</span>
+    <a href="#bottom-line">Bottom line</a>
+    <a href="#1-how-big-our-statement-is">1. How big our statement is</a>
+    <a href="#2-which-provers-meet-our-two-requirements">2. Which provers meet our two requirements</a>
+    <a href="#3-published-measurements">3. Published measurements</a>
+    <a href="#4-estimate-for-our-statement">4. Estimate for our statement</a>
+    <a href="#5-what-this-means-for-the-whitepaper">5. What this means for the whitepaper</a>
+    <a href="#6-what-was-not-done">6. What was not done</a>
+    <a href="#sources">Sources</a>
+
+  </nav>
+  <article>
+<h1>Zapping: Spend-Proof Survey and Estimate</h1>
+<p class="byline">The Zapping project · zapp.ing</p>
+<p class="status"><strong>8 December 2026. Nothing was measured for this document.</strong> Every number below comes from someone else's published benchmark, read at its source on this date. The estimates for our own statement are extrapolations and are labelled as such.</p>
+<section>
+<h2 id="bottom-line">Bottom line</h2>
+<ul>
+<li><strong>Speed is very likely fine.</strong> Two SHA-256-based, zero-knowledge provers handle a statement of our size in 70 to 270 ms on a laptop-class processor. A few seconds on a phone (hypothesis H1) looks comfortable, but nobody has published a phone measurement for our kind of statement.</li>
+<li><strong>Under 45 KB is not achievable.</strong> No hash-based zero-knowledge prover in the published data comes close. A spend proof cannot ride inside an unmodified Fedimint transaction, which is capped at about 50 KB.</li>
+<li><strong>Proof size depends on the family of prover.</strong> The fastest one gives about 430 KB. A slower-growing design from Google gives about 140 KB for a comparable statement. A commonly quoted range of 50–200 KB holds only for the second kind.</li>
+</ul>
+</section>
+<section>
+<h2 id="1-how-big-our-statement-is">1. How big our statement is</h2>
+<p>The spend proof in Section 5 of the whitepaper is almost entirely SHA-256. Counting calls to the SHA-256 compression function (one per 64-byte block, including padding):</p>
+<div class="tablewrap"><table><thead><tr><th>Part</th><th>Blocks</th></tr></thead><tbody>
+<tr><td>Commitment <code>cm</code> (about 110 bytes of input)</td><td>2</td></tr>
+<tr><td>Nullifier <code>nf</code> (38 bytes of input)</td><td>1</td></tr>
+<tr><td>Each Merkle level (64 bytes of input plus padding)</td><td>2</td></tr>
+<tr><td><strong>Total at tree depth 20</strong></td><td><strong>43</strong></td></tr>
+<tr><td><strong>Total at tree depth 32</strong></td><td><strong>67</strong></td></tr>
+</tbody></table></div>
+<p>If a Merkle node were hashed with a single compression and no padding, as Zcash's first shielded pool did, the totals would be 23 and 35. The public benchmarks below prove SHA-256 over a 2,048-byte input, which is 33 blocks. That is between half of and the same as our statement.</p>
+</section>
+<section>
+<h2 id="2-which-provers-meet-our-two-requirements">2. Which provers meet our two requirements</h2>
+<p>The requirements are: (A) no elliptic curves anywhere, with the prover's own internal hash set to SHA-256; (B) real zero knowledge. Each prover's current repository was checked on 8 December 2026.</p>
+<div class="tablewrap"><table><thead><tr><th>Prover</th><th>(A) Internal hash</th><th>(B) Zero knowledge</th><th>Ready-made SHA-256 circuit</th><th>How it installs</th></tr></thead><tbody>
+<tr><td><strong>Binius64</strong></td><td>SHA-256 by default</td><td>Yes, by switching to <code>ZKProver</code></td><td>Yes</td><td>Rust, from its git repository only</td></tr>
+<tr><td><strong>Plonky3</strong></td><td>SHA-256 available, also Keccak and BLAKE3</td><td>Yes, with <code>HidingFriPcs</code> and a salted Merkle tree</td><td>Yes, one compression per row; chaining them is our work</td><td>Rust, from crates.io</td></tr>
+<tr><td><strong>Longfellow (Google)</strong></td><td>SHA-256 Merkle tree. Version 1 also uses AES for challenges; version 2 is SHA-256 only but marked "not final"</td><td>Yes</td><td>Yes</td><td>C++ with CMake; the Rust version is unpublished and in flux</td></tr>
+<tr><td>RISC Zero</td><td>No. The prover now rejects every internal hash except Poseidon2</td><td>Claimed, with no written proof</td><td>Yes</td><td>Separate installer that downloads binaries</td></tr>
+<tr><td>Winterfell</td><td>SHA3 or BLAKE3, no SHA-256</td><td>No, by its own README</td><td>No</td><td>Rust, from crates.io</td></tr>
+<tr><td>Stwo</td><td>Blake2s, Blake3 or Keccak, no SHA-256</td><td>Not in the core library</td><td>No</td><td>Rust, pinned nightly compiler</td></tr>
+<tr><td>Ligetron</td><td>SHA-256</td><td>Not stated in its documentation</td><td>Yes</td><td>Heavy source build</td></tr>
+</tbody></table></div>
+<p>Three provers meet both requirements with SHA-256: <strong>Binius64, Plonky3 and Longfellow</strong>. Two caveats on them:</p>
+<ul>
+<li><strong>Plonky3:</strong> no example in its repository combines the SHA-256 circuit, a SHA-256 Merkle tree and the zero-knowledge setting. That they fit together is our inference from the code's interfaces, not something seen running. Its documentation also warns that the hiding setting alone does not establish zero knowledge of the whole protocol.</li>
+<li><strong>Binius64:</strong> zero knowledge comes from wrapping the base prover in a second proof system. The published benchmark runs it at 96-bit security.</li>
+</ul>
+<p>Longfellow is not a STARK. It is a different hash-based design (Ligero with sumcheck). The whitepaper therefore asks for a "transparent, hash-based proof system" and does not require a STARK.</p>
+</section>
+<section>
+<h2 id="3-published-measurements">3. Published measurements</h2>
+<h3>Ethereum Foundation client-side proving benchmark</h3>
+<p>SHA-256 over a 2,048-byte input (33 blocks), Apple M1 with 8 cores and 16 GB, results dated 2 November 2026. Only hash-based provers are shown.</p>
+<div class="tablewrap"><table><thead><tr><th>Prover</th><th>Zero knowledge</th><th>Proving time</th><th>Proof size</th><th>Peak memory</th><th>Verifying time</th><th>Security bits</th></tr></thead><tbody>
+<tr><td>Flock</td><td>No</td><td>34 ms</td><td>538 KB</td><td>54 MB</td><td>6 ms</td><td>100</td></tr>
+<tr><td><strong>Binius64</strong></td><td><strong>Yes</strong></td><td><strong>67 ms</strong></td><td><strong>425 KB</strong></td><td><strong>260 MB</strong></td><td><strong>59 ms</strong></td><td><strong>96</strong></td></tr>
+<tr><td>ProveKit (WHIR)</td><td>Yes</td><td>1.97 s</td><td>3,228 KB</td><td>1.2 GB</td><td>389 ms</td><td>128</td></tr>
+<tr><td>Stark-V</td><td>No</td><td>2.18 s</td><td>1,760 KB</td><td>2.2 GB</td><td>16 ms</td><td>94</td></tr>
+<tr><td>Cairo-M</td><td>No</td><td>2.51 s</td><td>1,101 KB</td><td>2.7 GB</td><td>11 ms</td><td>88</td></tr>
+<tr><td>Ligetron</td><td>No</td><td>5.72 s</td><td>7,593 KB</td><td>151 MB</td><td>1.55 s</td><td>128</td></tr>
+<tr><td>RISC Zero</td><td>No</td><td>18.5 s</td><td>223 KB</td><td>1.6 GB</td><td>13 ms</td><td>96</td></tr>
+<tr><td>Plonky2</td><td>Yes</td><td>24.4 s</td><td>183 KB</td><td>9.8 GB</td><td>820 ms</td><td>97</td></tr>
+<tr><td>Miden</td><td>No</td><td>60.6 s</td><td>283 KB</td><td>11.4 GB</td><td>3 ms</td><td>94</td></tr>
+</tbody></table></div>
+<p>The zero-knowledge column is the benchmark's own label. The benchmark does not say which internal hash each prover was run with, apart from what Section 2 establishes for Binius64. Plonky3 is not in the SHA-256 results.</p>
+<p>Binius64 at 128 bytes of input (3 blocks) takes 47 ms, 395 KB and 143 MB. Going from 3 to 33 blocks adds 21 ms, 30 KB and 117 MB.</p>
+<h3>Google Longfellow</h3>
+<ul>
+<li><strong>SHA-256 in zero knowledge, version 1 (C++), Mac M4, one thread:</strong> 5.3 ms for 1 block, 125 ms for 32 blocks, 133 ms for 33 blocks. That is about 4 ms per block. No proof size is published for this case. The test uses parameters commented as "109+ bits of security".</li>
+<li><strong>Complete credential presentation, version 2 (Rust), one core of a Ryzen 9 9950X, dated 20 November 2026:</strong> proving 134 ms, verifying 75 ms, proof 138,272 bytes, prover memory 42 MiB. This statement checks signatures and hashes a credential; it is a different statement from ours but of the same general weight. The stated ideal-model error is at most 2^-128.</li>
+<li><strong>On phones:</strong> the paper behind this system reports a few hundred milliseconds on mobile devices for the credential flow; its journal version gives 437 ms and 931 ms on two recent phones.</li>
+</ul>
+</section>
+<section>
+<h2 id="4-estimate-for-our-statement">4. Estimate for our statement</h2>
+<p>These are extrapolations from the numbers above, not measurements.</p>
+<div class="tablewrap"><table><thead><tr><th></th><th>Binius64 (zero knowledge)</th><th>Longfellow</th></tr></thead><tbody>
+<tr><td>Basis</td><td>Linear growth between its 3-block and 33-block results</td><td>4 ms per block for time; the credential proof for size</td></tr>
+<tr><td>Proving, depth 20 (43 blocks)</td><td>about 75 ms on an 8-core M1</td><td>about 170 ms on one M4 core</td></tr>
+<tr><td>Proving, depth 32 (67 blocks)</td><td>about 90 ms on an 8-core M1</td><td>about 270 ms on one M4 core</td></tr>
+<tr><td>Proof size</td><td>about 430–460 KB</td><td>roughly 100–250 KB; not published for a SHA-only statement</td></tr>
+<tr><td>Prover memory</td><td>about 300–400 MB</td><td>tens of MB</td></tr>
+<tr><td>Verifying</td><td>about 60 ms</td><td>about 75 ms for the credential statement</td></tr>
+<tr><td>Security level of the source numbers</td><td>96 bits</td><td>109 bits or more (version 1 test); 2^-128 ideal-model error (version 2)</td></tr>
+</tbody></table></div>
+<p><strong>Phone estimate.</strong> There is no published phone measurement of SHA-256 proving for either prover. If a mid-range phone core is two to four times slower than one M4 core, Longfellow's numbers suggest roughly 0.4 to 1.1 seconds for our statement. Google's published phone figures for the credential statement, 437 ms and 931 ms, are consistent with that. For Binius64, which uses all cores, there is no sound basis for a phone number. Its memory use of 300 to 400 MB is high for a phone app but not disqualifying.</p>
+</section>
+<section>
+<h2 id="5-what-this-means-for-the-whitepaper">5. What this means for the whitepaper</h2>
+<div class="tablewrap"><table><thead><tr><th>Question</th><th>Answer from published data</th></tr></thead><tbody>
+<tr><td>Can a mid-range phone prove in a few seconds? (H1)</td><td>Supported indirectly. Likely about one second with a Longfellow-type prover. Not measured.</td></tr>
+<tr><td>How large is a spend proof? (H2)</td><td>About 140 KB for a comparable statement with a Longfellow-type prover; 180–540 KB with the fast FRI- and BaseFold-based provers.</td></tr>
+<tr><td>Can a proof fit a 50 KB transaction, the limit in unmodified Fedimint?</td><td>No. Nothing hash-based and zero-knowledge is near that size.</td></tr>
+<tr><td>How long does a guardian take to verify? (H5)</td><td>Tens of milliseconds: 59 to 75 ms per proof in the published data.</td></tr>
+<tr><td>How much history does a million spends produce?</td><td>Roughly 140–450 GB.</td></tr>
+<tr><td>Must the proof system be a STARK?</td><td>No. The smallest proofs come from a hash-based system that is not one.</td></tr>
+</tbody></table></div>
+<p>Two consequences for the plan:</p>
+<ul>
+<li><strong>A module inside unmodified Fedimint cannot carry a proof in a transaction.</strong> It would have to verify proofs outside the ordered transaction, which the whitepaper treats as a last resort. This is a main reason the whitepaper specifies a purpose-built federation.</li>
+<li><strong>Size and speed pull in different directions.</strong> Binius64 is the fastest and has the largest proofs. Longfellow has the smallest proofs and tiny memory, but its SHA-256-only version is unfinished. Plonky3 is the unknown. All three should be measured.</li>
+</ul>
+</section>
+<section>
+<h2 id="6-what-was-not-done">6. What was not done</h2>
+<ul>
+<li>No code was written and nothing was run.</li>
+<li>No proof of our exact statement exists anywhere; every figure is for a neighbouring statement.</li>
+<li>No phone was measured, by us or in the sources, for SHA-256 with these provers.</li>
+<li>Plonky3 with SHA-256 and zero knowledge has no published number at all.</li>
+<li>The benchmark numbers are at 96 bits of security for Binius64. A 128-bit target would make proofs larger; by how much is not published.</li>
+<li>The survey of requirements (Section 2) was done by reading repositories. Three of its claims were re-checked at the source; the rest were not.</li>
+</ul>
+</section>
+<section class="references">
+<h2 id="sources">Sources</h2>
+<ul>
+<li>Ethereum Foundation client-side proving benchmarks: <a href="https://ethproofs.org/csp-benchmarks">ethproofs.org/csp-benchmarks</a>, with code and results at <a href="https://github.com/privacy-ethereum/csp-benchmarks">privacy-ethereum/csp-benchmarks</a> and its <a href="https://github.com/privacy-ethereum/csp-benchmarks/blob/main/results/stark_fri_security_report.md">security-bit report</a>.</li>
+<li><a href="https://hackmd.io/@QmCYMVNVQuqRJhiqMlXVdA/Sya1ewPA-e">ZK Client-Side Proving: Myth or Imminent Reality?</a>, the write-up of that benchmark.</li>
+<li>Google Longfellow: <a href="https://github.com/google/longfellow-zk/blob/main/docs/content/en/docs/benchmarks.md">benchmarks</a>, <a href="https://github.com/google/longfellow-zk/blob/main/rust/README.md">Rust README with the version 2 performance table</a>, <a href="https://github.com/google/longfellow-zk/blob/main/docs/specs/libzk.md">specification</a>, and the paper <a href="https://eprint.iacr.org/2024/2010.pdf">Anonymous credentials from ECDSA</a>.</li>
+<li>Binius64: <a href="https://github.com/binius-zk/binius64/blob/main/crates/hash/src/lib.rs">hash configuration</a> and <a href="https://github.com/binius-zk/binius64/blob/main/ARCHITECTURE.md">architecture</a>.</li>
+<li>Plonky3: <a href="https://github.com/Plonky3/Plonky3">repository</a>, including <code>sha256-air</code> and <code>fri/src/hiding_pcs.rs</code>.</li>
+<li>RISC Zero: <a href="https://github.com/risc0/risc0/blob/main/risc0/zkvm/src/host/server/prove/prover_impl.rs">prover source</a> and <a href="https://dev.risczero.com/api/security-model">security model</a>.</li>
+<li><a href="https://github.com/facebook/winterfell">Winterfell</a>, <a href="https://github.com/starkware-libs/stwo">Stwo</a>, <a href="https://github.com/ligeroinc/ligero-prover">Ligetron</a>.</li>
+</ul>
+</section>
+  </article>
+</main>
+
+<div class="micro" aria-hidden="true"><span>zapping · keyless · hash-only · </span></div>
+<footer class="foot">
+  <div class="row">
+    <p class="serial">Open-source software · MIT · offered as is · <a href="/legal/">no custody, no warranty</a> · test sats only</p>
+    <p class="serial"><a href="/">Home</a> · <a href="/play/">Wallet</a> · <a href="/use-cases/">Use cases</a> · <a href="/audit/">Audit</a> · <a href="/app/">App</a> · <a href="/paper/">Whitepaper</a> · <a href="/survey/">Survey</a> · <a href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">GitHub</a></p>
+  </div>
+</footer>
+
+<script type="module">
+import { initChrome } from "/js/ui.js";
+initChrome();
+</script>
+</body>
+</html>

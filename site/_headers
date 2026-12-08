@@ -1,0 +1,43 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+
+# Browsers' built-in PDF viewers run inside the PDF's page; the site-wide
+# policy above would stop Firefox's viewer from drawing anything.
+/Zapping-Whitepaper.pdf
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Disposition: inline; filename="Zapping-Whitepaper.pdf"
+
+# Tip widgets are made to be framed by any site.
+/embed/*
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors *; base-uri 'self'; form-action 'self'
+
+# The widget loader runs on other people's sites.
+/embed.js
+  Cache-Control: public, max-age=300
+  Access-Control-Allow-Origin: *
+
+# Plain-text summaries for language models (llmstxt.org). Rebuilt by
+# tools/build_llms.py, so caches keep them for an hour at most.
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600

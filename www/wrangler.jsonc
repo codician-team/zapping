@@ -1,0 +1,11 @@
+// A tiny Worker that sends www.zapp.ing to zapp.ing with a permanent
+// redirect. Deploy from this folder: npx wrangler deploy
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "zapping-www",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "www.zapp.ing", "custom_domain": true }]
+}

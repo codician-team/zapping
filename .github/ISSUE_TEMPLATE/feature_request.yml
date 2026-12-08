@@ -1,0 +1,17 @@
+name: Idea or feature
+description: Suggest a use case, a feature, or an improvement to the design.
+labels: ["enhancement", "status: needs triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Anything else you considered

@@ -1,0 +1,45 @@
+{
+  "name": "zapping",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keyless, hash-only ecash for Bitcoin and Lightning: no mint signing key, SHA-256 commitments, zero-knowledge STARK spend proofs, a public supply audit and tip widgets. The mint, wallet and site behind zapp.ing.",
+  "homepage": "https://zapp.ing",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codician-team/zapping.git"
+  },
+  "bugs": {
+    "url": "https://github.com/codician-team/zapping/issues"
+  },
+  "author": "The Zapping project (https://zapp.ing)",
+  "keywords": [
+    "ecash",
+    "bitcoin",
+    "lightning-network",
+    "cashu",
+    "fedimint",
+    "chaumian-ecash",
+    "post-quantum",
+    "quantum-resistant",
+    "zero-knowledge",
+    "stark",
+    "plonky3",
+    "sha256",
+    "merkle-tree",
+    "privacy",
+    "cloudflare-workers",
+    "tip-widget"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "build": "python3 tools/build_site.py && python3 tools/build_pdf.py WHITEPAPER_IDEA.md Zapping-Whitepaper.pdf",
+    "test": "node --test tests/*.test.js",
+    "e2e": "node tests/mint.e2e.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  }
+}

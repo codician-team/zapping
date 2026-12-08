@@ -1,0 +1,92 @@
+{
+  "name": "Zapping",
+  "short_name": "Zapping",
+  "description": "Wallet for Zapping, keyless hash-only ecash for Bitcoin: pay in and out over Lightning, spend privately with a zero-knowledge proof, tip jars, payment codes and gifts, and audit the mint yourself. Test sats on Bitcoin's Mutinynet test network.",
+  "id": "/play/",
+  "start_url": "/play/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e9e7f2",
+  "theme_color": "#e9e7f2",
+  "categories": [
+    "finance",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Wallet",
+      "url": "/play/"
+    },
+    {
+      "name": "Audit the mint",
+      "url": "/audit/"
+    }
+  ],
+  "lang": "en",
+  "dir": "ltr",
+  "screenshots": [
+    {
+      "src": "/press/screens/home-desktop.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "The mint's live seal and count"
+    },
+    {
+      "src": "/press/screens/use-cases-desktop.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Eight use cases on the live mint"
+    },
+    {
+      "src": "/press/screens/audit-desktop.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "The public audit, in register"
+    },
+    {
+      "src": "/press/screens/wallet-phone.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "The wallet"
+    },
+    {
+      "src": "/press/screens/use-cases-phone.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Use cases"
+    },
+    {
+      "src": "/press/screens/home-phone.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "The live seal"
+    }
+  ]
+}

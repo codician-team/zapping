@@ -1,0 +1,25 @@
+[Unit]
+Description=Zapping Lightning node (LDK Node on Mutinynet)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zap
+Group=zap
+WorkingDirectory=/home/zap
+Environment=ZAPLN_DATA=/home/zap/zapln-data
+Environment=ZAPLN_API=127.0.0.1:3010
+Environment=ZAPLN_P2P=0.0.0.0:9735
+ExecStart=/home/zap/zapln/target/release/zapln
+# Exactly one instance may ever run with this data folder: two copies of a
+# Lightning node with the same state can lose the channel funds.
+Restart=on-failure
+RestartSec=15
+KillSignal=SIGINT
+TimeoutStopSec=60
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
