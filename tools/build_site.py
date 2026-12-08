@@ -34,7 +34,9 @@ PAGES = [
      "benchmarks say about proof size and proving time."),
 ]
 SITE = "https://zapp.ing"
-BANNER = SITE + "/press/banner.png"
+# The ?v= makes link previews fetch the image again; raise it whenever the
+# banner changes (and in the hand-written pages' og:image and twitter:image).
+BANNER = SITE + "/press/banner.png?v=2"
 BANNER_ALT = ("Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, "
               "even if today's cryptography breaks. An iridescent engraved seal on dark violet.")
 ORG = {"@type": "Organization", "@id": SITE + "/#org", "name": "The Zapping project", "url": SITE + "/"}
