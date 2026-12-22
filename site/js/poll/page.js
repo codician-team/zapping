@@ -19,9 +19,9 @@ export async function start() {
   const hash = location.hash.slice(1);
   if (hash === "practice") return practice();
   if (!hash) return blank();
-  let secret;
-  try { secret = B.secretFromLink(hash); } catch { return gone("This link is cut short. Ask for it again."); }
-  open(new Room(secret));
+  let link;
+  try { link = B.readLink(hash); } catch { return gone("This link is cut short. Ask for it again."); }
+  open(new Room(link.secret, { invitation: link.invitation }), { name: link.name });
 }
 
 function gone(words) { document.body.dataset.stage = "gone"; text("question", "There is no poll here."); text("lead", ""); text("say", words); show("fresh", true); askNew(); }
@@ -33,10 +33,10 @@ function blank() {
   show("earlier", true);
   mine.slice(0, 8).forEach((r) => { const a = document.createElement("a"); a.href = "#" + B.secretToText(r.secret); a.textContent = (r.host ? "Asked" : "Joined") + " on " + new Date(r.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" }); $("#earlierlist").append(a); });
 }
-const askNew = () => askForm($("#freshform"), { onAsk: async (q, options, size) => { location.href = "/poll/#" + (await makePoll(q, options, size)); } });
-export async function makePoll(q, options, size) {
+const askNew = () => askForm($("#freshform"), { onAsk: async (...poll) => { location.href = "/poll/#" + (await makePoll(...poll)); } });
+export async function makePoll(...poll) {
   const room = new Room(B.newSecret());
-  await room.create(q, options, size);
+  await room.create(...poll);
   return B.secretToText(room.secret);
 }
 
@@ -44,7 +44,8 @@ export async function makePoll(q, options, size) {
 const plainly = (err) => (navigator.onLine === false ? "You are offline. Try again when you are back." : err instanceof TypeError ? "The server cannot be reached. Try again in a moment." : err.message);
 
 // ---------------------------------------------------------------- a room
-function open(room, { pretend = false } = {}) {
+function open(room, { pretend = false, name = "" } = {}) {
+  if (name) { $("#name").value = name; $("#name").readOnly = true; } // a personal link says who it is for
   const ring = new Ring($("#ring")), counted = new Map();
   let slotShown = -1, trouble = "", counting = false;
 
@@ -110,11 +111,14 @@ function open(room, { pretend = false } = {}) {
     if (stage === "loading") return;
     if (slotShown !== room.slot) { slotShown = room.slot; counted.delete(room.slot); for (const id of ["proofs", "next", "after", "markbox"]) show(id, false); }
     document.body.dataset.stage = stage;
+    document.body.dataset.few = String(!s.started && n < B.MIN_PEOPLE); // first send the links, then close the list
     const p = s.polls[room.slot], result = counted.get(room.slot), open = s.started && !p.ended, host = room.isHost && !pretend, enough = p.votes >= room.quorum;
     const question = room.poll ? room.poll.question : "This question cannot be read.";
     text("kicker", pretend ? "Practice with seven pretend friends" : "Anonymous poll" + (room.slot ? " · question " + (room.slot + 1) : ""));
     text("question", question); $("#question").dataset.size = question.length > 100 ? "small" : question.length > 55 ? "medium" : "";
-    show("joinform", stage === "joining"); show("sharebox", !pretend && !s.started && (room.joined || room.isHost));
+    const byName = !!s.invited, invites = room.me.invites;
+    show("joinform", stage === "joining" && !room.uninvited); show("sharebox", !pretend && !s.started && !byName && (room.joined || room.isHost));
+    show("invitebox", host && !!invites && !s.started); if (invites) inviteList(invites);
     show("alone", host && n < 2);
 
     // whoever asked: what to do next, and only what can be done now
@@ -150,6 +154,8 @@ function open(room, { pretend = false } = {}) {
     if (room.faults.length && s.started && !p.ended) return ["Do not vote on this list.", room.faults.join(" ") + (room.isHost ? " Take that entry off, or start a new poll." : " Tell whoever made the poll.")];
     if (stage === "joining") {
       if (room.removed) return ["You were taken off the list.", "If that was a mistake, talk to whoever made the poll, or add yourself again."];
+      if (room.uninvited) return ["This poll is by invitation.", "Open the link that was sent to you, in the browser you want to vote with. Each one works once."];
+      if (room.isHost && room.me.invites) return ["Your poll is ready.", "Join it yourself first, then send everyone their own link."];
       if (room.isHost) return ["Your poll is ready.", "Join it yourself first, then send the link to your group. Everyone sees the names, never the answers."];
       return ["Someone in your group is asking.", "Add your name and choose. Once everyone has joined, come back to send your answer. The group sees your name, never your answer."];
     }
@@ -172,6 +178,28 @@ function open(room, { pretend = false } = {}) {
     if (!result) return ["Counting.", ""];
     if (!result.ok) return ["This poll does not add up.", result.problems.join(" ")];
     return [result.votes === n ? "All " + n + " voted." : result.votes + " of " + n + " voted.", B.hidesWords(result.tally, result.votes)];
+  }
+
+  // One link for each person, with a tick once that name is on the list.
+  function inviteList(invites) {
+    const here = new Set(room.people.map((x) => x.name && B.looks(x.name))), box = $("#invites"), key = JSON.stringify([...here]);
+    if (box.dataset.key === key) return;
+    box.dataset.key = key; box.textContent = "";
+    invites.slice(1).forEach((i) => {
+      const li = document.createElement("li"), who = document.createElement("span"), done = here.has(B.looks(i.name));
+      who.textContent = i.name; who.dir = "auto"; li.append(who);
+      if (done) { li.className = "here"; const t = document.createElement("span"); t.textContent = "has joined"; li.append(t); }
+      else {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost small"; b.textContent = navigator.share ? "Send the link" : "Copy the link"; b.setAttribute("aria-label", b.textContent + " for " + i.name);
+        b.addEventListener("click", async () => {
+          const url = room.linkFor(i), words = i.name + ", this link is only for you. The group sees your name, never your answer.";
+          try { if (navigator.share) await navigator.share({ title: "An anonymous poll", text: words, url }); else { await navigator.clipboard.writeText(words + " " + url); b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy the link"; }, 1600); } }
+          catch (err) { if (err.name !== "AbortError") prompt("Copy this:", url); }
+        });
+        li.append(b);
+      }
+      box.append(li);
+    });
   }
 
   function list() {

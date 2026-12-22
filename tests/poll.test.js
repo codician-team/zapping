@@ -253,3 +253,21 @@ test("a name that one device writes, every other can read", async () => {
 test("what is said about a close result is true", () => {
   assert.deepEqual([[3, 0], [2, 1], [5, 1, 0], [2, 2], [3, 2, 1]].map((t) => B.hides(t, t.reduce((a, b) => a + b))), ["all", "one", "one", "well", "well"]);
 });
+
+test("personal links: read back whole, work once, and never travel with a vote", async () => {
+  const s = B.newSecret(), code = B.newSecret(), link = "https://zapp.ing/poll/#" + B.inviteText(s, code, " Ay\u015fe  K ");
+  assert.deepEqual(B.readLink(link), { secret: s, invitation: code, name: "Ay\u015fe K" });
+  assert.equal(B.secretFromLink(link), s, "the recount takes a personal link too");
+  assert.deepEqual(B.readLink("#" + B.secretToText(s)), { secret: s, invitation: null, name: "" });
+  for (const bad of [link.slice(0, -40), "#" + B.secretToText(s) + ".abc"]) assert.throws(() => B.readLink(bad));
+  const { request } = await B.join(s, "Ay\u015fe", null, code);
+  assert.equal(request.token, B.inviteToken(s, code));
+  assert.notEqual(request.token, B.joinToken(s)); assert.notEqual(B.inviteToken(s, B.newSecret()), request.token);
+  // what the client sends when it votes
+  const sent = [], [host, ben, cem] = await roomOf(3);
+  ben.invitation = code;
+  await host.start(); await ben.refresh();
+  ben.server = { ...ben.server, post: async (m) => { sent.push(m); } };
+  ben.choose(0); await ben.vote();
+  assert.equal(sent[0].token, B.joinToken(ben.secret)); assert.ok(!JSON.stringify(sent).includes(B.inviteToken(ben.secret, code)) && cem);
+});

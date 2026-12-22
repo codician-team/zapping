@@ -229,12 +229,12 @@ Your device proves that one entry on the list is yours, without saying which. Th
 
 When the poll ends, every device checks every proof and adds up the answers for itself. Every result has a short code. Compare it in your group: if it is the same, you all saw the same result.
 
-That is a zero-knowledge proof. It takes your browser about a second and uses one thing only, the hash function SHA-256. The same people can then answer more questions with one tap each, and nothing in the votes links one to the next.
+That is a zero-knowledge proof. It takes your browser about a second and uses one thing only, the hash function SHA-256. The same people can then answer more questions without joining again, and nothing in the votes links one to the next.
 
 ##### What it cannot do.
 
 - **Hide you in a small crowd.** If all three of you say no, everyone knows what you said. A result needs at least three votes, and half the group.
-- **Know who is behind a name.** Anyone with the link can join. Check that the names on the list are your people.
+- **Know who is behind a name.** Anyone with a shared link can join, even twice. Check the names, or give each person their own link.
 - **Stop a server and a friend who work together.** We see when a sealed vote arrives and from where. Someone in the poll could open it. If you need protection from us, run your own copy.
 - **Prove that this page is honest.** You run the code our server sends, as on any website. The recount in the terminal checks the result without it.
 - **Run an election.** Nobody outside the project has reviewed the code yet. It is for teams, clubs and Friday nights.

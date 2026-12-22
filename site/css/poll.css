@@ -125,3 +125,16 @@ body[data-stage="blank"] .ringside, body[data-stage="gone"] .ringside, body[data
 
 .pollgrid .btn, .askform .btn { min-height: 46px; }
 @media (max-width: 760px) { .menu-btn { min-height: 44px; } footer.foot a { display: inline-block; padding-block: 12px; } }
+
+/* a link for each person */
+.byname summary { cursor: pointer; padding-block: 11px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 0.2em; }
+.byname[open] summary { margin-bottom: 8px; }
+.byname textarea { width: 100%; resize: vertical; font: 400 1.05rem/1.45 var(--text); color: var(--ink); background: var(--paper); border: 1px solid rgba(27, 19, 64, 0.58); border-radius: 4px; padding: 11px 13px; }
+.byname .formnote { margin-top: 8px; }
+#invites { list-style: none; margin: 0; padding: 0; display: grid; }
+#invites li { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 56px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+#invites .btn { min-height: 40px; }
+#invites .here { color: var(--teal); }
+#name[readonly] { background: transparent; border-style: dashed; }
+body[data-few="true"] #hostbar { order: 1; }
+body[data-few="true"] #startvote { display: none; }

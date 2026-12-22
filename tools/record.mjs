@@ -103,6 +103,28 @@ async function main() {
       await phones[1].js("location.reload()"); await phones[1].until("/3 of 4 voted/.test((document.querySelector('#lead') || {}).textContent)");
     }
 
+    // By personal invitation: each link works once, and a stranger with only
+    // the shared part cannot join.
+    async function invited() {
+      await host.go(BASE + "/poll/"); await host.until("(document.querySelector('#freshform [type=submit]') || { disabled: true }).disabled === false");
+      await host.type("#freshform [name=q]", "Who chairs next year?");
+      await host.js("document.querySelector('.byname').open = true"); await host.type("#freshform [name=others]", "Ben\nChloé");
+      await host.click("#freshform [type=submit]"); await host.stage("joining");
+      const id = await host.js("location.href.split('#')[1]");
+      const links = await host.js("JSON.parse(localStorage.getItem('zapping.polls.v1'))").then((all) => Object.values(all).find((x) => x.invites && x.invites.length === 3 && x.invites[1].name === "Ben" && !x.name).invites);
+      const own = (i) => host.js(`import("/js/poll/ballot.js").then((B) => location.origin + "/poll/#" + B.inviteText(B.secretFromLink(location.href), "${links[i].code}", "${links[i].name}"))`);
+      const ben = await own(1), chloe = await own(2);
+      await host.type("#name", "Ayşe"); await host.click("#joinform button"); await host.stage("waiting");
+      const [, b, c, stranger] = phones;
+      await stranger.go("about:blank"); await stranger.go(BASE + "/poll/#" + id); await stranger.stage("joining");
+      assert.match(await stranger.js("document.querySelector('#lead').textContent"), /by invitation/); assert.equal(await stranger.js("document.querySelector('#joinform').hidden"), true);
+      for (const [p, link] of [[b, ben], [c, chloe]]) { await p.go("about:blank"); await p.go(link); await p.stage("joining"); assert.equal(await p.js("document.querySelector('#name').readOnly"), true); await p.click("#joinform button"); await p.until("['waiting', 'voting'].includes(document.body.dataset.stage)"); }
+      await stranger.go("about:blank"); await stranger.go(ben); await stranger.stage("outside"); // Ben's link, a second time
+      for (const p of [host, b, c]) { await p.stage("voting"); await p.click("#answers .answer:nth-child(" + (p === host ? 1 : 2) + ")"); await p.click("#send"); }
+      for (const p of [host, b, c]) { await p.stage("result", 40); await p.until("[...document.querySelectorAll('#answers .many')].map((x) => x.textContent).join() === '1,2'"); }
+      at("by invitation: three links, three votes, and a used link lets nobody in");
+    }
+
     // Ayşe asks
     await host.go(BASE + "/");
     await host.until("(document.querySelector('#ask [type=submit]') || { disabled: true }).disabled === false"); // the page's code has arrived
@@ -149,10 +171,10 @@ async function main() {
     if (film >= 0) for (const p of phones) await send("Page.stopScreencast", {}, p.sessionId);
 
     at("counted 2 to 2 on every device, same code");
-    if (film < 0) await second();
+    if (film < 0) { await second(); await invited(); }
     assert.deepEqual(troubles, []);
     ws.close();
-    console.log("four people, " + (film < 0 ? "two questions" : "one question") + ": every count is right on every device");
+    console.log("four people, " + (film < 0 ? "three questions" : "one question") + ": every count is right on every device");
     if (film < 0) return;
 
     // one film per phone at the speed it really ran, then side by side

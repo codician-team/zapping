@@ -67,7 +67,8 @@ export async function verifier() {
 // ---------------------------------------------------------------- the room
 export class Room {
   // `keep: false` is for practice: nothing is written to storage
-  constructor(secret, { server, prove = proveApart, checker = null, keep = true } = {}) {
+  constructor(secret, { server, prove = proveApart, checker = null, keep = true, invitation = null } = {}) {
+    this.invitation = invitation;
     this.checker = checker;
     this.secret = secret; this.id = B.roomId(secret);
     this.server = server || remote(this.id); this.prove = prove; this.keep = keep;
@@ -88,6 +89,11 @@ export class Room {
   }
   reload() { if (this.keep) this.me = all()[this.secret] || this.me; }
   link(origin = location.origin) { return origin + "/poll/#" + B.secretToText(this.secret); }
+
+  // the invitation this device may use, if the poll is by invitation
+  get mine() { return this.invitation || (this.me.invites ? this.me.invites[0].code : null); }
+  get uninvited() { return !!(this.state && this.state.invited) && !this.mine; }
+  linkFor(i, origin = location.origin) { return origin + "/poll/#" + B.inviteText(this.secret, i.code, i.name); }
 
   get slot() { return this.state ? this.state.polls.length - 1 : 0; }
   get poll() { return this.polls[this.slot]; }
@@ -119,7 +125,7 @@ export class Room {
     const s = this.state;
     if (!s || !m || typeof m.v !== "number" || m.v <= s.v) return;
     const next = m.v === s.v + 1;
-    if (next && m.member) return this.take({ ...s, v: m.v, started: m.started, members: [...s.members, m.member] });
+    if (next && m.member) return this.take({ ...s, v: m.v, started: m.started, members: [...s.members, m.member], ...(m.invited ? { invited: m.invited } : {}) });
     if (next && typeof m.votes === "number" && s.polls[m.slot]) return this.take({ ...s, v: m.v, polls: s.polls.map((p, i) => (i === m.slot ? { ...p, votes: m.votes, ended: m.ended, withheld: m.withheld } : p)) });
     await this.refresh();
   }
@@ -147,9 +153,13 @@ export class Room {
     s.polls.forEach((p, i) => { if (p.ended && (p.withheld || i < s.polls.length - 1)) this.settle(i); });
   }
 
-  async create(question, options, size) {
+  // `others`: the names of the people who each get a link of their own. The
+  // first invitation is for whoever asks.
+  async create(question, options, size, others = null) {
+    const invites = others ? ["", ...others].map((name) => ({ name, code: B.newSecret() })) : null;
+    if (invites) this.update((me) => { me.invites = invites; });
     this.update((me) => { me.host = random32(); });
-    await this.server.post({ kind: "create", host: B.hostHash(this.me.host), pass: B.passHash(this.secret), size: size || null, sealed: await B.writePoll(this.secret, 0, question, options) });
+    await this.server.post({ kind: "create", host: B.hostHash(this.me.host), pass: B.passHash(this.secret), invites: invites && invites.map((i) => B.passOf(B.inviteToken(this.secret, i.code))), size: invites ? invites.length : size || null, sealed: await B.writePoll(this.secret, 0, question, options) });
     await this.refresh();
   }
   // Ballots are made once and kept. If the answer gets lost, the next try
@@ -159,7 +169,7 @@ export class Room {
     if (this.joined) return;
     const same = this.people.find((p) => p.name && B.looks(p.name) === B.looks(name) && B.looks(name));
     if (same) throw new Error("There is already a " + same.name + " on the list. Add something, so the others can tell you apart.");
-    const { ballots, request } = await B.join(this.secret, name, this.me.ballots);
+    const { ballots, request } = await B.join(this.secret, name, this.me.ballots, this.mine);
     this.update((me) => { me.name = name; me.ballots = me.ballots || ballots; });
     try { await this.server.post({ kind: "join", ...request }); }
     catch (err) { await this.refresh().catch(() => {}); if (!this.joined) throw err; }
@@ -210,7 +220,7 @@ export class Room {
   }
 
   async host(kind, fields = {}) { await this.server.post({ kind, key: this.me.host, ...fields }); await this.refresh(); }
-  start() { return this.host("start"); }
+  start() { return this.host("start", { v: this.state.v }); }
   end() { return this.host("end", { slot: this.slot }); }
   remove(cm) { return this.host("remove", { cm }); }
   async ask(question, options) { const slot = this.state.polls.length; await this.host("ask", { slot, sealed: await B.writePoll(this.secret, slot, question, options) }); }

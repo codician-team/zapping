@@ -35,7 +35,9 @@ npx github:codician-team/zapping recount "https://zapp.ing/poll/#..."
 
 There is no account and nothing to install. Once a group has joined, it can answer up to 11 more questions without joining again, and nothing in the votes links one to the next.
 
-It is for teams, clubs and Friday nights, not for elections. Small groups give people away, anyone with the link can join under any name, and nobody outside the project has reviewed the code yet. [What it does not protect against](docs/POLLS.md#what-it-does-not-protect-against) is written down in full.
+**And later?** Where a vote rests on an elliptic curve, whoever breaks that curve one day may learn who cast it. These votes rest on SHA-256 alone. As far as we could find, this is the only poll you start from one link, with no account, wallet or blockchain, that the server cannot read and that has no curve in its votes. [The nearest neighbours](docs/POLLS.md#neighbours) are listed, with what they do better.
+
+It is for teams, clubs and Friday nights, not for elections. Small groups give people away, a shared link lets one person join twice (give each person their own link if that matters), and nobody outside the project has reviewed the code yet. [What it does not protect against](docs/POLLS.md#what-it-does-not-protect-against) is written down in full.
 
 ## Prove you are on a list
 

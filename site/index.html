@@ -71,6 +71,10 @@
         <div class="last"><label class="field sizefield"><span class="serial">How many of you? <i>optional</i></span>
           <input name="size" type="number" inputmode="numeric" min="3" max="100" placeholder="any"></label>
           <button class="btn" type="submit" disabled>Make the poll</button></div>
+        <details class="byname"><summary>Give each person their own link</summary>
+    <label class="field"><span class="serial">The others, one name per line</span>
+      <textarea name="others" rows="4" dir="auto" placeholder="Ayşe&#10;Ben&#10;Chloé"></textarea></label>
+    <p class="formnote">Each link works once, so nobody can join twice.</p></details>
         <p class="formnote" aria-live="polite"></p>
       </form>
     </div>
@@ -127,7 +131,7 @@ vote      542113d58a58cedfef5c…
       <h2 class="h2">What it <em>cannot</em> do.</h2>
       <ul class="plain">
         <li><b>Hide you in a small crowd.</b><span>If all three of you say no, everyone knows what you said. A result needs at least three votes, and half the group.</span></li>
-        <li><b>Know who is behind a name.</b><span>Anyone with the link can join. Check that the names on the list are your people.</span></li>
+        <li><b>Know who is behind a name.</b><span>Anyone with a shared link can join, even twice. Check the names, or give each person their own link.</span></li>
         <li><b>Stop a server and a friend who work together.</b><span>We see when a sealed vote arrives and from where. Someone in the poll could open it. If you need protection from us, run your own copy.</span></li>
         <li><b>Prove that this page is honest.</b><span>You run the code our server sends, as on any website. The recount in the terminal checks the result without it.</span></li>
         <li><b>Run an election.</b><span>Nobody outside the project has reviewed the code yet. It is for teams, clubs and Friday nights.</span></li>

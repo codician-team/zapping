@@ -21,7 +21,7 @@ const DAY = 86400;
 // A local server believes this header, so every run has a network address, and
 // a rate limit, of its own. Cloudflare would refuse it.
 const someone = () => (/\/\/(localhost|127\.0\.0\.1)\b/.test(base) ? { "cf-connecting-ip": "10." + [randomInt(256), randomInt(256), randomInt(1, 255)].join(".") } : {});
-const me = someone();
+let me = someone();
 
 // ---------------------------------------------------------------- talking to it
 const url = (id, path = "", more = "") => base + "/api/room" + path + "?id=" + id + more;
@@ -77,17 +77,18 @@ async function openPage(id) {
 }
 // Go through every change that was made to a room and work out what the page
 // must have heard: exactly that, in that order, and nothing else.
-async function checkNews(id, size, page) {
+async function checkNews(id, size, page, invited = false) {
   const changes = made.filter((c) => c.id === id && c.kind !== "create").sort((a, b) => a.v - b.v);
   let people = 0, votes = 0;
   const expected = changes.map(({ v, kind, slot, name, cms }) => {
-    if (kind === "join") return { v, started: ++people === size, member: { name, cms } };
+    if (kind === "join") return { v, started: ++people === size, invited: invited ? { total: size, used: people } : null, member: { name, cms } };
     if (kind === "vote") return { v, slot, votes: ++votes, ended: votes === people, withheld: false };
     if (kind === "remove") people--;
     votes = 0;
     return { v };
   });
-  await until("a message for every change", () => page.heard.length >= expected.length);
+  await until("a message for every change", () => page.heard.length >= expected.length || page.socket.readyState !== WebSocket.OPEN);
+  assert.equal(page.socket.readyState, WebSocket.OPEN, "the page was cut off. Did the server restart during the test?");
   assert.deepEqual(page.heard.map((text) => JSON.parse(text)), expected);
   assert.deepEqual(expected.map((m) => m.v), expected.map((_, i) => i + 2), "every version from the first change on");
   assert.equal(expected.at(-1).v, (await get(id)).v);
@@ -100,9 +101,9 @@ async function kept(id, days, when) {
 }
 
 // A room with its secrets, as the page of whoever asked holds them.
-async function newRoom(size, question, options) {
+async function newRoom(size, question, options, more = {}) {
   const secret = B.newSecret(), id = B.roomId(secret), key = rand();
-  const body = { kind: "create", host: B.hostHash(key), pass: B.passHash(secret), size, sealed: await B.writePoll(secret, 0, question, options) };
+  const body = { kind: "create", host: B.hostHash(key), pass: B.passHash(secret), size, sealed: await B.writePoll(secret, 0, question, options), ...more };
   return { secret, id, key, body };
 }
 async function person(room, name) {
@@ -131,7 +132,7 @@ async function recount(room, slot, mine) {
 async function bundle(id, slot, from) {
   const res = await fetch(url(id, "/proofs", "&slot=" + slot + "&from=" + from)), all = Buffer.from(await res.arrayBuffer()), out = [];
   assert.equal(res.status, 200);
-  assert.equal(res.headers.get("cache-control"), "public, max-age=31536000, immutable");
+  assert.equal(res.headers.get("cache-control"), "public, max-age=2592000, immutable");
   for (let at = 0; at < all.length; at += 4 + all.readUInt32BE(at)) out.push(all.subarray(at + 4, at + 4 + all.readUInt32BE(at)));
   return out;
 }
@@ -161,8 +162,8 @@ let page;
   await works("create", send(id, c));
   await refused(409, "the same id again", send(id, { ...c, sealed: flip }));
   const s = await get(id);
-  assert.deepEqual(Object.keys(s).sort(), ["expires", "members", "ok", "polls", "size", "stampBits", "started", "status", "v"]);
-  assert.deepEqual([s.size, s.started, s.members, s.polls], [4, false, [], [{ sealed: c.sealed, votes: 0, ended: false, withheld: false }]]);
+  assert.deepEqual(Object.keys(s).sort(), ["expires", "invited", "members", "ok", "polls", "size", "stampBits", "started", "status", "v"]);
+  assert.deepEqual([s.size, s.started, s.invited, s.members, s.polls], [4, false, null, [], [{ sealed: c.sealed, votes: 0, ended: false, withheld: false }]]);
   await kept(id, 1, "a room nobody joined");
   assert.deepEqual(await get(id, "", "&v=" + s.v), { status: 200, ok: true, v: s.v, same: true });
   console.log("room made; malformed, unstamped and misaddressed requests refused");
@@ -347,7 +348,9 @@ assert.equal(B.quorum(4), 3);
   for (const name of ["Gül", "Hal", "Ida"]) await works("join", send(other.id, (await person(other, name)).join));
   assert.equal((await get(other.id)).started, false, "without a size the list stays open");
   await refused(403, "starting with another room's key", send(other.id, { kind: "start", key }));
-  await works("start", send(other.id, { kind: "start", key: other.key }));
+  const { v } = await get(other.id);
+  for (const seen of [v - 1, v + 1, String(v), null]) await refused(409, "closing a list as it was at " + seen, send(other.id, { kind: "start", key: other.key, v: seen }));
+  await works("start", send(other.id, { kind: "start", key: other.key, v }));
   const junk = { body: { kind: "vote", slot: 0, code: rand(), box: toB64(randomBytes(29)) }, proof: toB64(randomBytes(1000)) };
   junk.body.token = B.joinToken(other.secret);
   // junk is refused one by one and never stops anybody else from voting
@@ -365,7 +368,56 @@ assert.equal(B.quorum(4), 3);
   console.log("live ok: an open page heard all", n, "changes in order, and nothing more");
 }
 
-// ---------------------------------------------------------------- 8. too much from one address
+// ---------------------------------------------------------------- 8. personal invitations
+{
+  me = someone(); // another group, in another office
+  const tokens = [rand(), rand(), rand()], invites = tokens.map(B.passOf), club = await newRoom(3, "Who runs it?", ["Gül", "Hal"], { invites }), { id, key } = club;
+  const shared = B.joinToken(club.secret), votes = [];
+  const join = async (name, token) => { const p = await person(club, name); p.join.token = token; return { ...p, answer: await send(id, p.join) }; };
+  const used = async () => (await get(id)).invited;
+  for (const [what, over] of [["two", { invites: invites.slice(1), size: 2 }], ["repeated", { invites: [invites[0], ...invites.slice(1), invites[0]], size: 4 }], ["malformed", { invites: [...invites.slice(1), "x"] }], ["the room's own", { invites: [...invites.slice(1), club.body.pass] }], ["too few for the size,", { size: 4 }], ["unsized", { size: null }]]) {
+    await refused(400, what + " invitations", send(id, { ...club.body, ...over }));
+  }
+  await works("create", send(id, club.body));
+  assert.deepEqual(await used(), { total: 3, used: 0 });
+  const page = await openPage(id);
+
+  await refused(403, "joining with the shared link only", (await join("Eve", shared)).answer);
+  await refused(403, "joining with another room's invitation", (await join("Eve", rand())).answer);
+  await refused(403, "an invitation in a room without any", send(room.id, { ...(await person(room, "Eve")).join, token: tokens[0] }));
+  const gul = await join("Gül", tokens[0]);
+  assert.ok(gul.answer.ok, gul.answer.error);
+  await refused(409, "joining twice with one invitation", (await join("Gül again", tokens[0])).answer);
+  const race = await Promise.all([join("Hal's phone", tokens[1]), join("Hal's laptop", tokens[1])]);
+  assert.deepEqual(race.map((p) => p.answer.status).sort(), [200, 409], "one of two devices gets in");
+  assert.deepEqual(await used(), { total: 3, used: 2 });
+  const hal = race.find((p) => p.answer.ok);
+  await works("remove", send(id, { kind: "remove", key, cm: gul.first }));
+  assert.deepEqual(await used(), { total: 3, used: 1 }, "taking somebody off frees their invitation");
+  const back = await join("Gül", tokens[0]), ida = await join("Ida", tokens[2]);
+  assert.ok(back.answer.ok && ida.answer.ok, back.answer.error || ida.answer.error);
+  const state = await get(id);
+  assert.deepEqual([state.started, state.invited], [true, { total: 3, used: 3 }]);
+  await refused(409, "a used invitation after the close", (await join("Eve", tokens[2])).answer);
+  for (const secret of [...tokens, ...invites, shared]) assert.ok(!JSON.stringify(state).includes(secret) && !page.heard.join().includes(secret), "no invitation and no token is ever shown");
+
+  const group = [back, hal, ida];
+  for (const [i, choice] of [0, 1, 0].entries()) votes.push(await ballotPaper(club, group[i], 0, choice));
+  for (const token of tokens) {
+    const r = await cast(club, votes[0], { token });
+    await refused(403, "voting with a personal invitation", r);
+    assert.match(r.error, /never with a personal invitation/);
+  }
+  assert.equal((await get(id)).polls[0].votes, 0);
+  for (const paper of votes) await works("vote", cast(club, paper));
+  const r = await recount(club, 0, { code: votes[2].body.code, box: votes[2].body.box });
+  assert.deepEqual([r.ok, r.problems, r.tally, r.votes, r.counted], [true, [], [2, 1], 3, true]);
+  await checkNews(id, 3, page, true);
+  page.socket.close();
+  console.log("invitations ok: one place each, however many devices; votes never carry one; recounted 2-1");
+}
+
+// ---------------------------------------------------------------- 9. too much from one address
 {
   const { id, body } = await newRoom(3, "Again?", ["Yes", "No"]), text = JSON.stringify({ room: id, ...body }), headers = someone();
   const again = JSON.stringify({ body: text, nonce: solveStamp(text, bits.create) }), seen = [];

@@ -27,9 +27,9 @@ const DAY = 86400;
 const KEEP = { empty: 1, open: 7, closed: 30 };
 const MAX_SOCKETS = 300; // per room
 const PROOFS_PER_ANSWER = 16; // about 2.3 MB
-// A published proof never changes, so browsers may keep it for good.
-const PROOF_HEADERS = { "content-type": "application/octet-stream", "cache-control": "public, max-age=31536000, immutable" };
-const MAX_BODY = 4096; // the largest is a question, about 3 KB
+// A published proof never changes, so browsers may keep it as long as we do.
+const PROOF_HEADERS = { "content-type": "application/octet-stream", "cache-control": "public, max-age=2592000, immutable" };
+const MAX_BODY = 12288; // the largest is a question with 100 invitations, about 10 KB
 const MAX_PROOF_BYTES = 200000; // proofs are about 145 KB
 const MAX_PROOF_TEXT = Math.ceil((MAX_PROOF_BYTES * 4) / 3) + 4;
 const MAX_REQUEST = MAX_PROOF_TEXT + 2 * MAX_BODY + 1024;
@@ -166,7 +166,19 @@ export class Room extends DurableObject {
     // to any moment of the last 30 days.)
     this.sql.exec(`CREATE TABLE vote (slot INTEGER NOT NULL, code TEXT NOT NULL, box TEXT NOT NULL, proof BLOB NOT NULL, PRIMARY KEY (slot, code)) WITHOUT ROWID`);
   }
-  exists() { return this.sql.exec(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'room'`).toArray().length > 0; }
+  // Only a room with invitations has this table: the hash of each one, and who
+  // is on the list with it. Votes never touch it, and it is kept in the order
+  // of the hashes, not the one they were made in.
+  addInvites(invites) {
+    this.sql.exec(`CREATE TABLE invite (hash TEXT PRIMARY KEY, n INTEGER) WITHOUT ROWID`);
+    for (const hash of invites) this.sql.exec(`INSERT INTO invite (hash, n) VALUES (?, NULL)`, hash);
+  }
+  hasTable(name) { return this.sql.exec(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`, name).toArray().length > 0; }
+  exists() { return this.hasTable("room"); }
+  // How many invitations there are and how many are used; never which.
+  invited() { return this.hasTable("invite") ? this.sql.exec(`SELECT COUNT(*) AS total, COUNT(n) AS used FROM invite`).one() : null; }
+  // One invitation, by the hash of its token.
+  invite(hash) { return (this.hasTable("invite") && this.sql.exec(`SELECT n FROM invite WHERE hash = ?`, hash).toArray()[0]) || null; }
   room() {
     if (!this.exists()) throw new Refused(404, NO_ROOM);
     return this.sql.exec(`SELECT host, pass, size, started, v, expires FROM room`).one();
@@ -241,7 +253,7 @@ export class Room extends DurableObject {
     if (url.searchParams.get("v") === String(room.v)) return json({ ok: true, v: room.v, same: true });
     const polls = this.sql.exec(`SELECT sealed, votes, ended, withheld FROM poll ORDER BY slot`).toArray();
     return json({
-      ok: true, v: room.v, size: room.size, started: !!room.started, members: this.members(),
+      ok: true, v: room.v, size: room.size, started: !!room.started, invited: this.invited(), members: this.members(),
       polls: polls.map((p) => ({ sealed: p.sealed, votes: p.votes, ended: !!p.ended, withheld: !!p.withheld })),
       expires: room.expires, stampBits: STAMP_BITS,
     });
@@ -286,25 +298,45 @@ export class Room extends DurableObject {
   }
 
   // ------------------------------------------------------------ writing
-  create({ host, pass, size, sealed }) {
+  create({ host, pass, size, sealed, invites = null }) {
     if (!is32(host)) throw new Refused(400, "A room needs the hash of its host's key, as 64 hex characters.");
     if (!is32(pass)) throw new Refused(400, "A room needs the hash of its pass, as 64 hex characters.");
     if (size !== null && !(Number.isInteger(size) && size >= MIN_PEOPLE && size <= MAX_PEOPLE)) throw new Refused(400, "size is a number from " + MIN_PEOPLE + " to " + MAX_PEOPLE + ", or null.");
     if (!isSealed(sealed, "question")) throw new Refused(400, "The sealed question is malformed.");
+    if (invites !== null) this.checkInvites(invites, size, pass);
     if (this.exists()) throw new Refused(409, "There is already a room with that id.");
     return this.change(() => {
       this.createTables();
       this.sql.exec(`INSERT INTO room (host, pass, size, started, v, expires) VALUES (?, ?, ?, 0, 0, 0)`, host, pass, size);
       this.addPoll(0, sealed);
+      if (invites) this.addInvites(invites);
     });
+  }
+  // One invitation for each person, and none that everybody in the room has.
+  checkInvites(invites, size, pass) {
+    if (!Array.isArray(invites) || invites.length < MIN_PEOPLE || invites.length > MAX_PEOPLE || !invites.every(is32)) throw new Refused(400, "invites are " + MIN_PEOPLE + " to " + MAX_PEOPLE + " hashes, each 64 hex characters, or null.");
+    if (new Set(invites).size !== invites.length || invites.includes(pass)) throw new Refused(400, "Every invitation must be different, also from the room's pass.");
+    if (size !== invites.length) throw new Refused(400, "size must be the number of invitations.");
   }
 
   // Only someone with the link can join: the token is made from its secret,
-  // and the room holds the token's hash. The last person to join a room of an
-  // agreed size closes its list.
+  // and the room holds the token's hash. Where there are personal invitations,
+  // it takes one that nobody on the list has used.
+  admit(token, room) {
+    const hash = is32(token) ? passOf(token) : "";
+    if (!this.hasTable("invite")) {
+      if (hash !== room.pass) throw new Refused(403, "Only someone with the link can join this room.");
+      return null;
+    }
+    const invite = this.invite(hash);
+    if (!invite) throw new Refused(403, "Only someone with a personal invitation can join this room.");
+    if (invite.n !== null) throw new Refused(409, "This invitation has already been used.");
+    return hash;
+  }
+
+  // The last person to join a room of an agreed size closes its list.
   join({ name, cms, token }) {
-    const room = this.room();
-    if (!is32(token) || passOf(token) !== room.pass) throw new Refused(403, "Only someone with the link can join this room.");
+    const room = this.room(), invitation = this.admit(token, room);
     if (room.started) throw new Refused(409, "The list is closed. Nobody can join any more.");
     if (!isSealed(name, "name")) throw new Refused(400, "The sealed name is malformed.");
     if (!Array.isArray(cms) || cms.length !== SLOTS || !cms.every(is32)) throw new Refused(400, "Joining takes " + SLOTS + " commitments, each 64 hex characters.");
@@ -315,8 +347,9 @@ export class Room extends DurableObject {
     return this.change(() => {
       const { n } = this.sql.exec(`INSERT INTO member (name, cms) VALUES (?, ?) RETURNING n`, name, JSON.stringify(cms)).one();
       for (const cm of cms) this.sql.exec(`INSERT INTO ballot (cm, n) VALUES (?, ?)`, cm, n);
+      if (invitation) this.sql.exec(`UPDATE invite SET n = ? WHERE hash = ?`, n, invitation);
       if (count + 1 === room.size) this.closeList();
-    }, () => ({ started: !!this.room().started, member: { name, cms } }));
+    }, () => ({ started: !!this.room().started, invited: this.invited(), member: { name, cms } }));
   }
 
   // `room` must have been made by whoever holds this key. Only its hash is
@@ -330,7 +363,8 @@ export class Room extends DurableObject {
   // Until the first poll ends, taking somebody off a closed list opens it
   // again and deletes the votes so far: they were proved against the old list
   // and no longer fit. Without this, one person who joins to spoil the list
-  // and votes at once could not be removed any more.
+  // and votes at once could not be removed any more. Their invitation, if they
+  // had one, can be used again.
   remove({ key, cm }) {
     const { started } = this.hosted(key), first = this.lastPoll();
     if (started && (first.slot > 0 || first.ended)) throw new Refused(409, "The first poll is over. Nobody can be taken off the list any more.");
@@ -340,12 +374,17 @@ export class Room extends DurableObject {
     return this.change(() => {
       this.sql.exec(`DELETE FROM member WHERE n = ?`, found.n);
       this.sql.exec(`DELETE FROM ballot WHERE n = ?`, found.n);
+      if (this.hasTable("invite")) this.sql.exec(`UPDATE invite SET n = NULL WHERE n = ?`, found.n);
       if (started) this.reopenList();
     });
   }
 
-  start({ key }) {
-    if (this.hosted(key).started) throw new Refused(409, "The list is already closed.");
+  // `v` is the version of the room its host was looking at, so that nobody
+  // closes a list they have not seen, or closes it again by a late repeat.
+  start({ key, v }) {
+    const room = this.hosted(key);
+    if (room.started) throw new Refused(409, "The list is already closed.");
+    if (v !== undefined && v !== room.v) throw new Refused(409, "The list has changed. Look at it again before you close it.");
     if (this.memberCount() < MIN_PEOPLE) throw new Refused(409, "A poll needs at least " + MIN_PEOPLE + " people.");
     return this.change(() => this.closeList());
   }
@@ -393,9 +432,12 @@ export class Room extends DurableObject {
   }
 
   // Cheap checks first, the proof last. The last vote ends the poll. The
-  // token says only that the voter has the link: everyone's is the same.
+  // token says only that the voter has the link: everyone's is the same. A
+  // personal one would say whose vote it is, so it is never taken.
   vote(id, { slot, code, box, token }, proofText) {
-    if (!is32(token) || passOf(token) !== this.room().pass) throw new Refused(403, "Only someone with the link can vote.");
+    const { pass } = this.room(), hash = is32(token) ? passOf(token) : "";
+    if (this.invite(hash)) throw new Refused(403, "Vote with the token everyone in the room shares, never with a personal invitation: that would show whose vote it is.");
+    if (hash !== pass) throw new Refused(403, "Only someone with the link can vote.");
     if (!Number.isInteger(slot) || slot < 0 || slot >= SLOTS) throw new Refused(400, "Give a poll's slot as a number.");
     if (!is32(code)) throw new Refused(400, "A vote needs its one-time code, as 64 hex characters.");
     if (!isSealed(box, "answer")) throw new Refused(400, "The sealed answer is malformed.");

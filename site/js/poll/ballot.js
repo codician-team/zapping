@@ -19,7 +19,7 @@ export const LIMITS = { name: 24, question: 140, option: 48, options: 6 };
 export const quorum = (people) => Math.max(MIN_PEOPLE, Math.ceil(people / 2));
 
 const TAG_ROOM = utf8("zap/room"), TAG_RKEY = utf8("zap/rkey"), TAG_HOST = utf8("zap/host"), TAG_JOIN = utf8("zap/join"), TAG_POLL = utf8("zap/poll");
-const TAG_TOKEN = utf8("zap/tokn"), TAG_PASS = utf8("zap/pass"), TAG_NONCE = utf8("zap/once"), TAG_RESULT = utf8("zap/rslt");
+const TAG_INVITE = utf8("zap/invt"), TAG_TOKEN = utf8("zap/tokn"), TAG_PASS = utf8("zap/pass"), TAG_NONCE = utf8("zap/once"), TAG_RESULT = utf8("zap/rslt");
 // Base64 has several spellings of the same bytes; only the standard one counts.
 function from64(text) {
   const b = fromB64(text);
@@ -29,19 +29,30 @@ function from64(text) {
 
 // ---------------------------------------------------------------- the link
 export const newSecret = () => hex(crypto.getRandomValues(new Uint8Array(16)));
+const url64 = (bytes) => toB64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unurl64 = (text) => fromB64(text.replace(/-/g, "+").replace(/_/g, "/"));
 const is16 = (h) => typeof h === "string" && /^[0-9a-f]{32}$/.test(h);
-export const secretToText = (secret) => toB64(unhex(secret)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-export function secretFromLink(link) {
-  const text = String(link).trim().split("#").pop();
-  if (!/^[A-Za-z0-9_-]{22}$/.test(text)) throw new Error("That is not a poll link.");
-  return hex(fromB64(text.replace(/-/g, "+").replace(/_/g, "/")));
+export const secretToText = (secret) => url64(unhex(secret));
+// A personal link carries two more parts after the secret: an invitation that
+// works once, and the name it was made for.
+export const inviteText = (secret, invitation, name) => [secretToText(secret), url64(unhex(invitation)), url64(utf8(clean(name, LIMITS.name)))].join(".");
+export function readLink(link) {
+  const [text, invitation, name] = String(link).trim().split("#").pop().split(".");
+  if (!/^[A-Za-z0-9_-]{22}$/.test(text) || (invitation !== undefined && !/^[A-Za-z0-9_-]{22}$/.test(invitation))) throw new Error("That is not a poll link.");
+  const out = { secret: hex(unurl64(text)), invitation: invitation ? hex(unurl64(invitation)) : null, name: "" };
+  try { if (name) out.name = clean(read(unurl64(name)), LIMITS.name); } catch { /* a damaged name can be typed */ }
+  return out;
 }
+export const secretFromLink = (link) => readLink(link).secret;
 // what the server knows the room by: a hash of the secret, so the name of a
 // room does not open it
 export const roomId = (secret) => hex(sha256(concat(TAG_ROOM, unhex(secret)))).slice(0, 32);
 // What someone with the link shows the server to join, and what the server
 // keeps to check it: knowing a room's id is not enough to add an entry.
 export const joinToken = (secret) => hex(sha256(concat(TAG_TOKEN, unhex(secret))));
+// The token of one personal invitation. It is shown once, to join. A vote is
+// sent with the token everyone shares, or it would carry a name.
+export const inviteToken = (secret, invitation) => hex(sha256(concat(TAG_INVITE, unhex(secret), unhex(invitation))));
 export const passOf = (token) => hex(sha256(concat(TAG_PASS, unhex(token))));
 export const passHash = (secret) => passOf(joinToken(secret));
 export const hostHash = (key) => hex(sha256(concat(TAG_HOST, unhex(key))));
@@ -96,12 +107,12 @@ export const ballotScope = (id, slot) => "zapping-poll:" + id + ":" + slot;
 
 // Everything a person needs for every poll this room will hold.
 // With `ballots`, the same ballots again under this name (after a lost answer).
-export async function join(secret, name, ballots = null) {
+export async function join(secret, name, ballots = null, invitation = null) {
   const id = roomId(secret), who = clean(name, LIMITS.name);
   if (!visible(who)) throw new Error("Write a name, so the others know who is on the list.");
   ballots = ballots || Array.from({ length: SLOTS }, (_, i) => { const e = entry(ballotScope(id, i)); return { seed: e.seed, commitment: e.commitment }; });
   const cms = ballots.map((b) => b.commitment);
-  return { ballots, request: { name: await sealName(secret, id, cms, who), cms, token: joinToken(secret) } };
+  return { ballots, request: { name: await sealName(secret, id, cms, who), cms, token: invitation ? inviteToken(secret, invitation) : joinToken(secret) } };
 }
 const sealName = (secret, id, cms, name) => lockText(secret, joinPlace(id, cms), padded(JSON.stringify(name), 128));
 const joinPlace = (id, cms) => "join:" + id + ":" + hex(sha256(concat(TAG_JOIN, ...cms.map(unhex))));

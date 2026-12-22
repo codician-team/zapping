@@ -12,7 +12,7 @@ const ASKED = [["Do we cancel the Monday meeting?", [7, 1]], ["Is the new logo a
 
 export function start() {
   initChrome({ mint: false });
-  askForm($("#ask"), { onAsk: async (q, options, size) => { location.href = "/poll/#" + (await makePoll(q, options, size)); } });
+  askForm($("#ask"), { onAsk: async (...poll) => { location.href = "/poll/#" + (await makePoll(...poll)); } });
   example(new Ring($("#ring"))).catch(() => {});
 }
 
