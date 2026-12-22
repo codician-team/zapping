@@ -2,7 +2,7 @@
 
 The Zapping project · zapp.ing
 
-**Version 1.2, 8 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.**
+**Version 1.3, 22 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.**
 
 ## Abstract
 
@@ -12,7 +12,9 @@ Bitcoin ecash mints issue private bearer tokens by signing them with an elliptic
 
 In the first week of December 2026, the US National Security Agency urged faster adoption of post-quantum cryptography, and two AI labs said their unreleased models had found mathematical weaknesses in legacy internet cryptography, while stressing there was no immediate threat [19]. Bitcoin fell from about $61,000 on 1 December to about $40,900 on 5 December, its lowest level in nearly three years [15][19]. No quantum computer has been publicly shown to be capable of breaking Bitcoin's cryptography [16]. On 3 December nine Bitcoin developers, signing as individuals, made post-quantum signatures their top priority [17].
 
-That work covers coins on the blockchain. It does not cover ecash. Fedimint's issuance uses threshold blind signatures over BLS12-381 [26]. Cashu's specification moved its current keysets to blind signatures on the same curve on 5 December 2026, keeping secp256k1 for token secrets and spend signatures; earlier keysets use secp256k1 throughout [20]. At the commits we read on 8 December, neither mint implementation (Nutshell, CDK) contained the new scheme, and one wallet library (cashu-ts) did. Mints built on that software still sign with secp256k1. A July 2026 summary by Cashu's lead developer of what the project had built and explored listed the move from secp256k1 to pairing-based cryptography and anonymous credentials, and named no post-quantum work [9]. No post-quantum blind signature scheme is widely deployed [18].
+On 6 December the Ethereum Foundation warned that BN254, a curve used by many zero-knowledge systems, "should now be treated as insecure", also against ordinary computers [30]. The warning is not about the curves ecash uses. It does show how such news arrives: as a notice to withdraw, addressed to systems already in use.
+
+The developers' statement covers coins on the blockchain. It does not cover ecash. Fedimint's issuance uses threshold blind signatures over BLS12-381 [26]. Cashu's specification moved its current keysets to blind signatures on the same curve on 5 December 2026, keeping secp256k1 for token secrets and spend signatures; earlier keysets use secp256k1 throughout [20]. At the commits we read on 8 December, neither mint implementation (Nutshell, CDK) contained the new scheme, and one wallet library (cashu-ts) did. Mints built on that software still sign with secp256k1. A July 2026 summary by Cashu's lead developer of what the project had built and explored listed the move from secp256k1 to pairing-based cryptography and anonymous credentials, and named no post-quantum work [9]. No post-quantum blind signature scheme is widely deployed [18].
 
 A federation is the strongest custody model ecash has, and it is the hardest to make post-quantum by replacing the signature. It needs a blind signature that is also a threshold signature, and the first lattice-based one was published in 2025 [10]. Removing the signature removes that problem.
 
@@ -353,7 +355,15 @@ Milestones:
 6. Independent guardians, an independent audit, then a public test federation with small limits.
 7. The refundable-bond application.
 
-## 16. Conclusion
+## 16. Beyond money: anonymous polls
+
+The spend proof of Section 5 says: one entry on this public list is mine, here is its one-time code, and I sign this message. Nothing in that sentence is about money. With a list of people instead of a list of notes, it is a vote.
+
+Version 0.2 of the software runs anonymous polls at zapp.ing on the same proof, with no change to the circuit. A ballot is a note of denomination 1 whose condition field c holds the name of one poll, so that it is valid there and nowhere else. The transaction digest m is replaced by a hash of the exact question and the voter's encrypted answer. The nullifier stops a second vote. The list is closed before voting starts, so that everyone proves membership of the same set, and a result is published only when at least half the list has voted, and never fewer than three. Names, questions and answers are encrypted with a key that stays in the link and never reaches the server. Every participant recounts the poll from the proofs. The protocol, with what it does not protect against, is in the repository [31].
+
+Anonymous group signals of this kind are not new. Semaphore made them practical, with elliptic-curve proofs a few hundred bytes long that a blockchain can check. A hash-only proof is about 145 KB and is not made for that. What it offers is the absence of a curve and of a setup ceremony. Polls also give the proof system more use, and more scrutiny, than test-network money can, before anyone relies on it for either.
+
+## 17. Conclusion
 
 Ecash gives Bitcoin its strongest privacy and its quietest failure mode, and a federation gives it its strongest custody. A keyless federation removes the one secret whose loss is invisible, and with it the need for threshold cryptography in issuance. The price is larger messages, heavier wallets, computational privacy and large guardian signatures, and the reserves remain only as safe as Bitcoin's own keys. The idea is old; proof systems have only recently made it practical. Published benchmarks suggest it is fast enough. How small the proofs can be made, and at what security level, is the empirical question this project is designed to answer.
 
@@ -388,3 +398,5 @@ Ecash gives Bitcoin its strongest privacy and its quietest failure mode, and a f
 27. Ethereum Foundation. [Client-side proving benchmarks](https://ethproofs.org/csp-benchmarks). Results of 2 November 2026; code at [privacy-ethereum/csp-benchmarks](https://github.com/privacy-ethereum/csp-benchmarks).
 28. Google. [Longfellow ZK](https://github.com/google/longfellow-zk), with its [benchmarks](https://github.com/google/longfellow-zk/blob/main/docs/content/en/docs/benchmarks.md) and [version 2 performance table](https://github.com/google/longfellow-zk/blob/main/rust/README.md); Frigo, shelat. [Anonymous credentials from ECDSA](https://eprint.iacr.org/2024/2010). ePrint 2024/2010; IACR Communications in Cryptology 3(1), 2026.
 29. Zapping: Spend-Proof Survey and Estimate. Companion document, `PROVER_SURVEY.md`, 8 December 2026.
+30. Drake, Sanso. [A security warning about the BN254 curve](https://blog.ethereum.org/2026/12/06/bn254-security-warning). Ethereum Foundation Blog, 6 December 2026.
+31. Zapping: [Anonymous polls](https://github.com/codician-team/zapping/blob/main/docs/POLLS.md). Protocol and limits, December 2026.

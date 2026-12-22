@@ -9,12 +9,12 @@ the sources, so rerun it whenever they change:
 Reads:
     site/llms.txt                 the title, summary and key facts (written by hand)
     README.md                     overview, status, architecture, roadmap
-    site/*.html                   the text of the hand-written pages, and the home page FAQ
+    site/*.html                   the text of the hand-written pages, and the cash page's FAQ
     worker/index.js               the mint's HTTP routes and limits
     WHITEPAPER_IDEA.md            the whitepaper, in full
     PROVER_SURVEY.md              the prover survey, in full
 
-It also checks that the FAQPage JSON-LD on the home page matches the visible FAQ.
+It also checks that the FAQPage JSON-LD on the cash page matches the visible FAQ.
 """
 import datetime
 import json
@@ -39,7 +39,9 @@ SITE_LINKS = {
 
 # Hand-written pages, in the order they appear in the file.
 PAGES = [
-    ("index.html", "/", "Home page"),
+    ("index.html", "/", "Home page: anonymous polls"),
+    ("cash/index.html", "/cash/", "Keyless ecash"),
+    ("heist/index.html", "/heist/", "Rob a mint"),
     ("use-cases/index.html", "/use-cases/", "Use cases"),
     ("play/index.html", "/play/", "The wallet"),
     ("app/index.html", "/app/", "The app"),
@@ -47,7 +49,7 @@ PAGES = [
     ("audit/index.html", "/audit/", "The public audit"),
 ]
 
-README_SECTIONS = ["What is Zapping?", "Why keyless", "How it works", "What works today"]
+README_SECTIONS = ["Prove you are on a list", "What is it?", "Why keyless", "How it works", "What works today"]
 README_LATER = ["Architecture", "Run it yourself", "Roadmap"]
 
 # What each route of the mint does. A route found in worker/index.js but not
@@ -67,6 +69,7 @@ ROUTES = {
     ("GET", "/api/payout"): "Price a Lightning payout before making it: amount, fee reserve and total: `?bolt11=<invoice>`. Only Mutinynet invoices are accepted.",
     ("GET", "/api/withdrawal"): "The state of a Lightning payout: `?id=…`.",
     ("GET", "/api/ln"): "The mint's Lightning node, in its own words: network, node id, channels, balances, and whether its outbound liquidity covers the supply. A self-report, not a proof of reserves.",
+    ("GET", "/api/room"): "Anonymous polls: one room per group, with its own interface, described in docs/POLLS.md.",
     ("POST", "/api/tx"): "A transaction: one of {tx_kinds}. Spends carry their zero-knowledge proofs alongside the body.",
     ("POST", "/api/board"): "Store a payment code (`request`) or add sealed envelopes to a tip jar (`jar`).",
 }
@@ -340,7 +343,7 @@ def page_markdown(rel, base, shift, skip_ids=()):
     return text
 
 
-# ---------------------------------------------------------------- the home page FAQ
+# ---------------------------------------------------------------- the cash page's FAQ
 
 def faq(home_html):
     sec = re.search(r'<section id="faq">(.*?)</section>', home_html, re.S)
@@ -364,11 +367,11 @@ def check_faq_jsonld(home_html, pairs):
     nodes = data.get("@graph", [data])
     faqs = [n for n in nodes if "FAQPage" in (n.get("@type") if isinstance(n.get("@type"), list) else [n.get("@type")])]
     if not faqs:
-        return ["the home page JSON-LD has no FAQPage"]
+        return ["the cash page's JSON-LD has no FAQPage"]
     strip = lambda s: " ".join(re.sub(r"<[^>]+>", "", unescape(s)).split())  # noqa: E731
     have = [(strip(q["name"]), strip(q["acceptedAnswer"]["text"])) for q in faqs[0].get("mainEntity", [])]
     want = [(strip(q), strip(a)) for q, a in pairs]
-    return [] if have == want else ["the FAQPage JSON-LD on the home page no longer matches the visible FAQ; update it"]
+    return [] if have == want else ["the FAQPage JSON-LD on the cash page no longer matches the visible FAQ; update it"]
 
 
 # ---------------------------------------------------------------- README, documents, API
@@ -462,10 +465,10 @@ def main():
     intro = llms.split("\n## ", 1)[0].strip()
     intro = re.sub(r"^# Zapping[ \t]*$", "# Zapping: keyless, hash-only ecash for Bitcoin", intro, count=1, flags=re.M)
 
-    with open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "site", "cash", "index.html"), encoding="utf-8") as f:
         home = f.read()
     pairs, qa = faq(home)
-    problems = check_faq_jsonld(home, pairs) if pairs else ["the home page has no FAQ section"]
+    problems = check_faq_jsonld(home, pairs) if pairs else ["the cash page has no FAQ section"]
 
     readme = readme_sections()
     api_text, missing = api()

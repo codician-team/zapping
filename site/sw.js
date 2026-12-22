@@ -12,11 +12,13 @@
 // Hand-over and request links carry their secrets after the "#", which is
 // never sent in a request, so they cannot end up in this cache.
 
-const VERSION = "zapping-shell-v11";
+const VERSION = "zapping-shell-v12";
 const SHELL = [
-  "/", "/play/", "/audit/", "/paper/", "/use-cases/", "/survey/", "/pay/", "/tip/", "/app/", "/widgets/", "/gift/", "/legal/",
-  "/css/zap.css",
+  "/", "/poll/", "/cash/", "/heist/", "/play/", "/audit/", "/paper/", "/use-cases/", "/survey/", "/pay/", "/tip/", "/app/", "/widgets/", "/gift/", "/legal/",
+  "/css/zap.css", "/css/heist.css", "/css/poll.css",
   "/js/core.js", "/js/ui.js", "/js/purse.js", "/js/wallet.js", "/js/audit.js", "/js/guilloche.js", "/js/medallion.js", "/js/prove-worker.js", "/js/gift.js", "/js/widgets.js", "/js/pay.js", "/js/tip.js", "/js/cases.js", "/vendor/qrcode.js",
+  "/js/member.js", "/js/poll/ballot.js", "/js/poll/room.js", "/js/poll/ring.js", "/js/poll/ask.js", "/js/poll/page.js", "/js/poll/home.js", "/js/poll/picture.js",
+  "/js/heist/page.js", "/js/heist/teaser.js", "/js/heist/web.js", "/js/heist/curves.js", "/js/heist/toymint.js", "/js/heist/cracker.js", "/js/heist/crack-worker.js", "/js/heist/crack.wasm",
   "/fonts/bodoni-normal-latin.woff2", "/fonts/bodoni-italic-latin.woff2",
   "/fonts/newsreader-normal-latin.woff2", "/fonts/newsreader-italic-latin.woff2",
   "/fonts/martian-normal-latin.woff2",
@@ -35,14 +37,18 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Pages are kept under their plain path. Links to polls, notes and payment
+// codes carry a secret after the "#", and it must not be stored with them.
+const plain = (request) => { const u = new URL(request.url); return u.origin + u.pathname; };
+
 async function networkFirst(request) {
   const cache = await caches.open(VERSION);
   try {
     const fresh = await fetch(request);
-    if (fresh.ok && fresh.type === "basic") cache.put(request, fresh.clone());
+    if (fresh.ok && fresh.type === "basic") cache.put(plain(request), fresh.clone());
     return fresh;
   } catch (err) {
-    const kept = await cache.match(request, { ignoreSearch: true });
+    const kept = await cache.match(plain(request));
     if (kept) return kept;
     if (request.mode === "navigate") {
       const home = await cache.match("/play/");

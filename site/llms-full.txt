@@ -1,8 +1,17 @@
 # Zapping: keyless, hash-only ecash for Bitcoin
 
-> Zapping is a keyless, hash-only ecash mint for Bitcoin. Tokens are SHA-256 commitments in public append-only Merkle trees; spending one reveals a one-time nullifier and a zero-knowledge proof (a hash-only Plonky3 STARK, proved in the browser in about a second), so the mint never learns which note was spent and there is no issuance key to steal or break. It is open-source software (MIT licence, source at https://github.com/codician-team/zapping) running at zapp.ing on Bitcoin's Mutinynet test network, with test sats only.
+> Zapping makes anonymous polls that a group can recount for itself. Each person on a list gets one vote, proved with a hash-only zero-knowledge proof (a Plonky3 STARK on SHA-256, made in the browser in about a second) that never says which entry is theirs. Names, questions and answers are encrypted with a key that stays in the link, so the server cannot read them. The same proof also runs Zapping cash, a keyless, hash-only ecash mint for Bitcoin on the Mutinynet test network. It is open-source software (MIT licence, source at https://github.com/codician-team/zapping) running at zapp.ing.
 
-Key facts:
+Key facts about polls:
+
+- How it works: everyone opens one link and takes a sealed ballot under a name the others can see; the list closes; each device proves that one ballot on the list is its own, without saying which, and signs its answer with that proof; every device checks every proof and counts. A one-time code stops a second vote.
+- One group can answer 12 questions after joining once, and nothing in the votes links them. 3 to 100 people. No account. Rooms are deleted 30 days after they were last used.
+- Recount without the website: `npx github:codician-team/zapping recount "<poll link>"`.
+- Limits: small groups and unanimous answers give people away; anyone with the link can join under any name; the server sees when and from which address a sealed vote arrives, so a server working together with a group member could match them; no protection against vote buying; no outside review yet. Not for elections.
+- As a library: `import { entry, prove, verify } from "zapping"` proves membership of a public list without revealing which entry, with no trusted setup and no elliptic curves. A proof is about 145 KB.
+- Protocol: https://github.com/codician-team/zapping/blob/main/docs/POLLS.md
+
+Key facts about the cash:
 
 - No issuing key. Nothing secret exists that could make new tokens, so breaking elliptic curves, by a quantum computer or by new mathematics, does not let anyone forge them. Token soundness rests on SHA-256 alone. The bitcoin a mint holds stays under Bitcoin's own cryptography until Bitcoin itself upgrades.
 - Private spends. A spend carries a one-time nullifier and a hash-only STARK (Plonky3, SHA-256 only, about 145 KB) proving that one entry on the public list is the spender's, without saying which. The mint and the public auditor verify it.
@@ -13,7 +22,7 @@ Key facts:
 - Status (December 2026): the mint (epoch "mutinynet-1"), wallet, installable app, eight use cases, embeddable tip widgets, public audit and zero-knowledge spends are live on test sats. Lightning pay-in and pay-out are live on Mutinynet through the mint's own LDK-based node: pay in from any Lightning wallet, pay out to any Mutinynet invoice. The federation of several guardians is designed in the whitepaper, not built. Nobody outside the project has reviewed the code yet.
 - Not a financial service. Zapping is open-source software offered as is: no custody, no warranty, test sats with no value. Do not use it with real money.
 
-This file is the full text for language models, built by `tools/build_llms.py` from the repository on 2026-12-09. The short index is https://zapp.ing/llms.txt. Every page quoted here lives at https://zapp.ing/; if this file and the site disagree, the site is newer.
+This file is the full text for language models, built by `tools/build_llms.py` from the repository on 2026-12-22. The short index is https://zapp.ing/llms.txt. Every page quoted here lives at https://zapp.ing/; if this file and the site disagree, the site is newer.
 
 ## Contents
 
@@ -27,7 +36,50 @@ This file is the full text for language models, built by `tools/build_llms.py` f
 - Whitepaper (full text)
 - Prover survey (full text)
 
-## What is Zapping?
+## Prove you are on a list
+
+The part underneath is a small library: prove that you are on a public list without revealing which entry is yours. It uses a zero-knowledge proof built from SHA-256 alone, so there is no trusted setup and no elliptic curve. A proof is about 145 KB, takes a browser about a second to make and a few milliseconds to check.
+
+```js
+import { entry, prove, verify } from "zapping";
+
+const list = [entry("lunch").commitment, entry("lunch").commitment]; // two other people
+const me = entry("lunch");                                           // my secret, kept on my device
+list.push(me.commitment);                                            // public
+
+const { code, proof } = prove({ list, entry: me, scope: "lunch", message: "pizza" });
+verify({ list, scope: "lunch", message: "pizza", code, proof });     // true, and it does not say which entry
+```
+
+`code` is the same every time an entry is used, so you can refuse a second vote. Install it with `npm install github:codician-team/zapping`. The code is [`site/js/member.js`](https://github.com/codician-team/zapping/blob/main/site/js/member.js); the argument for the proof, with its limits, is [prover/SOUNDNESS.md](https://github.com/codician-team/zapping/blob/main/prover/SOUNDNESS.md).
+
+**Why another one?** [Semaphore](https://semaphore.pse.dev) is the established library for this, and its proofs use the curve BN254. On 6 December 2026 the Ethereum Foundation [warned](https://blog.ethereum.org/2026/12/06/bn254-security-warning) that BN254 "should now be treated as insecure", and [ethereum.org](https://ethereum.org/apps/semaphore/) now says so on Semaphore's page. This proof has no curve to break. That has a price, so here are both sides:
+
+| | Zapping | Semaphore |
+|---|---|---|
+| Rests on | SHA-256 | the curve BN254 |
+| Trusted setup | none | yes |
+| Size of a proof | about 145 KB | a few hundred bytes |
+| Checked by a smart contract | not practical | yes, that is what it is made for |
+| Track record | new, not reviewed | years of use, audited |
+
+---
+
+## Zapping cash
+
+The same proof is also money. Zapping began as **keyless ecash for Bitcoin**, and that is still here: a [mint](https://zapp.ing/cash/), a [wallet](https://zapp.ing/play/), [tip widgets](https://zapp.ing/widgets/), [eight use cases](https://zapp.ing/use-cases/) and a [public audit](https://zapp.ing/audit/), on Bitcoin's Mutinynet test network, with test sats that have no value.
+
+```bash
+npx github:codician-team/zapping audit
+```
+
+That replays the live mint's whole history on your machine: every proof, every balance, every root. A note is only text, so money goes through a pipe:
+
+```bash
+npx github:codician-team/zapping send 21 | ssh friend npx github:codician-team/zapping claim
+```
+
+## What is it?
 
 Bitcoin ecash mints such as [Cashu](https://cashu.space) and [Fedimint](https://fedimint.org) give people private, instant Bitcoin payments. Every one of them works by **signing tokens with a secret key**. If the elliptic curve behind that key is ever broken, by a quantum computer or by new mathematics, anyone can work out the key and print tokens the mint cannot tell from real ones. Sharing the key among several operators does not help: the public key alone gives the whole secret away.
 
@@ -62,6 +114,8 @@ Spending conditions are sealed into the note too: hash locks (the same lock Ligh
 
 | | Part | Status |
 |---|---|---|
+| ✅ | **A demonstration of the weakness** | Live. Your browser cracks a toy signed mint's key, forges notes it accepts, then tries the live Zapping mint. See [zapp.ing/heist](https://zapp.ing/heist/) and [heist/README.md](https://github.com/codician-team/zapping/blob/main/heist/README.md). |
+| ✅ | **Terminal client** | Audit the mint, hold notes, send them through a pipe. The same wallet code as the browser, with no dependencies. |
 | ✅ | **Mint** | Live on Cloudflare. SHA-256 commitments, a Merkle tree per denomination, nullifiers, a turnstile (never more spends than entries), a supply cap, proof-of-work stamps against spam. |
 | ✅ | **Wallet** | Live. Notes stay in your browser. Hand over notes by link, ask to be paid with a payment code, burn. |
 | ✅ | **Spending conditions** | Live. Hash locks, owner locks, time locks, all/any, enforced by the mint. |
@@ -127,13 +181,95 @@ Today, one operator. Your notes are secrets kept on your own device: nobody else
 
 The readable text of each page, without its interactive parts.
 
-### Home page: https://zapp.ing/
+### Home page: anonymous polls: https://zapp.ing/
+
+#### Everyone answers. Nobody knows who.
+
+Ask your group anything. Everyone on the list gets one vote, anyone can recount it, and nobody can see who said what. Not even us.
+
+here
+
+##### What you see. What we see.
+
+###### Your group: Do we cancel the Monday meeting?
+
+**Yes****7** No 1
+
+Ayşe, Ben, Chloé, Can, Deniz, Emeka, Freya and Goran voted.
+
+**Our server**
+
+```
+room      00da5f47cdf54037cf8d64deef9daa16
+question  5/fgJ2oMtae3Q5foDogDW/4j6lrF+ZyVWwZ3BnCFI9Am…
+person 1  SqjEWOu2q6g8J42l8w0VVx9XWMnDi7f6B73fFmmz3E/D…
+vote      542113d58a58cedfef5c…
+          8ha+tm2QWAcvSYYgI55OZ1PPfMJLgEX5bvoruSU=
+```
+
+Eight people, eight votes. No question, no names and no answers.
+
+Your browser encrypts the poll with a key that travels inside the link, after the #. Browsers never send that part to a server.
+
+##### How can it know I voted, but not what?
+
+###### Join
+
+Open the link and write your name. Your device makes a secret and puts a sealed copy of it on the list, next to your name. Everyone can see who is on the list.
+
+###### Close the list
+
+Whoever asked closes the list, and voting starts. You come back, look at the names, and those are the people you hide among.
+
+###### Vote
+
+Your device proves that one entry on the list is yours, without saying which. The proof carries your answer and a one-time code, so a second try is refused.
+
+###### Count
+
+When the poll ends, every device checks every proof and adds up the answers for itself. Every result has a short code. Compare it in your group: if it is the same, you all saw the same result.
+
+That is a zero-knowledge proof. It takes your browser about a second and uses one thing only, the hash function SHA-256. The same people can then answer more questions with one tap each, and nothing in the votes links one to the next.
+
+##### What it cannot do.
+
+- **Hide you in a small crowd.** If all three of you say no, everyone knows what you said. A result needs at least three votes, and half the group.
+- **Know who is behind a name.** Anyone with the link can join. Check that the names on the list are your people.
+- **Stop a server and a friend who work together.** We see when a sealed vote arrives and from where. Someone in the poll could open it. If you need protection from us, run your own copy.
+- **Prove that this page is honest.** You run the code our server sends, as on any website. The recount in the terminal checks the result without it.
+- **Run an election.** Nobody outside the project has reviewed the code yet. It is for teams, clubs and Friday nights.
+
+##### Use the proof yourself.
+
+The part underneath is small and general: prove that you are on a list without saying which entry is yours. Feedback, sign-ups, invitations, one vote per member.
+
+There is no trusted setup, no elliptic curve and nothing to pay. It is MIT-licensed.
+
+```
+`import { entry, prove, verify } from "zapping"; const me = entry("lunch"); // secret list.push(me.commitment); // public const { code, proof } = prove({ list, entry: me, scope: "lunch", message: "pizza" }); verify({ list, scope: "lunch", message: "pizza", code, proof }); // true`
+```
+
+```
+`# recount a poll without this website npx github:codician-team/zapping recount "LINK"`
+```
+
+##### The same proof is money.
+
+Zapping began as private cash for Bitcoin: a mint with no secret key to steal, where a note is an entry on a public list and spending it is the proof you just read about. It runs on a Bitcoin test network, with a wallet, tip buttons and a public audit.
+
+### Keyless ecash: https://zapp.ing/cash/
 
 #### Cash with no key to steal.
 
 Zapping is a mint for private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. Every token is a sealed entry on a public list. There is no secret stamp to leak.
 
 Early version, on Bitcoin's Mutinynet test network. Every spend is a zero-knowledge proof made in your browser, and sats come in and go out over Lightning. Test sats only. Open-source software, offered as is, with [no custody and no warranty](https://zapp.ing/legal/).
+
+##### Why no key?: Rob a mint.
+
+Ordinary ecash mints stamp their money with one secret key. We built a small one so that you can crack its key in your browser, print 21 million bitcoin, and watch the mint accept every note.
+
+Then try the mint that has no key.
 
 ##### The weakness: Today's mints stamp every token with one secret.
 
@@ -222,14 +358,14 @@ Zapping is open-source software, built in the open. The mint, the wallet, the ap
 The bitcoin a mint holds stays under today's cryptography until Bitcoin itself upgrades. No mint design can change that.
 
 - Live: **Mint and wallet.** Real commitments, trees, one-time codes, turnstile, stamps and a public audit, on test sats with no value.
-- Live: **Five use cases.** Tip jars, café payment codes, paying a friend back, a club's public count, and refundable deposits locked by spending conditions. [Try them](https://zapp.ing/use-cases/).
+- Live: **Eight use cases.** Tip buttons, lucky envelopes, riddles, café payment codes, weekly pocket money, paper cash, splitting a bill, and refundable deposits. [Try them](https://zapp.ing/use-cases/).
 - Live: **The app.** Installs from zapp.ing on phones and computers, and opens offline. [Get it](https://zapp.ing/app/).
 - Live: **Public audit.** Anyone can replay the whole history in their browser. [Run it](https://zapp.ing/audit/).
 - Live: **Zero-knowledge spend proofs.** Every spend is a hash-only STARK made in your browser. The mint and the public audit verify it and never learn which note was spent.
 - Live: **Lightning on Bitcoin's test network.** Pay in from any Lightning wallet and pay out to any invoice, through our own LDK node on Mutinynet. The mint never gives out more than the node holds. [Tip widgets](https://zapp.ing/widgets/) for any website.
 - Designed: **The federation.** Several guardians instead of one operator, with rules for misbehaviour. Specified in the paper; not built.
 - Not yet: **Real bitcoin.** After test-network bitcoin runs end to end and the code has been reviewed.
-- Done: **Whitepaper 1.2.** Design, break analysis, migration path, guardrails.
+- Done: **Whitepaper 1.3.** Design, break analysis, migration path, guardrails.
 - None: **Independent review.** Nobody outside the project has reviewed this yet.
 
 ##### Open source: Read every line.
@@ -237,6 +373,92 @@ The bitcoin a mint holds stays under today's cryptography until Bitcoin itself u
 The mint, the wallet, the zero-knowledge prover, the Lightning node and this site are one repository under the MIT licence. Nothing runs on zapp.ing that is not in it.
 
 Issues, pull requests and criticism of the cryptography are welcome. Report vulnerabilities privately through the repository's Security tab.
+
+##### Questions: Fair questions.
+
+Short answers. The long ones, with the arithmetic, are in the [whitepaper](https://zapp.ing/paper/).
+
+###### What is Zapping?
+
+An ecash mint for Bitcoin that has no issuing key, and the open-source software that runs it. Every token is a SHA-256 commitment on a public, append-only list. To spend one, your wallet proves in zero knowledge that one entry on the list is yours, without saying which, and reveals a one-time code so it can never be spent twice.
+
+###### Is it a new cryptocurrency?
+
+No. There is no new coin and nothing to buy. A mint holds bitcoin and issues private tokens that stand for it, like a cash voucher. On zapp.ing those tokens are test sats on Mutinynet, a Bitcoin test network, and have no value.
+
+###### How is it different from Cashu or Fedimint?
+
+Cashu and Fedimint mints make tokens with blind signatures from a secret key; in Fedimint the key is shared among guardians. If the elliptic curve under that key breaks, anyone can work out the key and print tokens nobody can tell from real ones. Zapping has no such key, and anyone can count its supply. The price: a spend carries a proof of about 145 KB instead of a few hundred bytes, the wallet keeps a copy of the list, and privacy rests on SHA-256 holding rather than being unconditional.
+
+###### Is it quantum-safe?
+
+The tokens are designed to be. Nothing in a token depends on elliptic curves, so a quantum computer that breaks them cannot forge one: soundness rests on SHA-256 alone. The bitcoin a mint holds is another matter. It stays under Bitcoin's own keys until Bitcoin itself upgrades, and no mint design can change that.
+
+###### If the list is public, how is spending private?
+
+Your browser makes a zero-knowledge proof that one entry on the list is yours, without saying which. It is a hash-only STARK, built with Plonky3 on SHA-256 alone, and takes about a second. The mint and the public auditor verify it and learn the one-time code, never which note was spent.
+
+###### How can I check the mint?
+
+Run the [public audit](https://zapp.ing/audit/). Your browser downloads every transaction the mint has accepted, verifies every spend proof, rebuilds every Merkle root and recounts the supply. That proves how many tokens exist, which is what the mint owes. Whether it holds enough to cover them is a separate question.
+
+###### Can I use it with real bitcoin?
+
+No. The mint runs on Mutinynet, a Bitcoin test network, with its own Lightning node: you can pay in from any Lightning wallet on Mutinynet and pay out to any Mutinynet invoice, but these are test sats with no value. The wallet and the [eight use cases](https://zapp.ing/use-cases/) all work today on those test sats. Real bitcoin comes only after independent review, and nobody outside the project has reviewed the code yet.
+
+###### Who runs the mint?
+
+Today, one operator. Your notes are secrets kept on your own device: nobody else has a copy, and nobody can recover them for you. The whitepaper designs a federation of several guardians, with rules for when some of them misbehave; it is not built yet. Zapping is open-source software offered as is, with no custody and no warranty, and [it is not a financial service](https://zapp.ing/legal/).
+
+### Rob a mint: https://zapp.ing/heist/
+
+#### Rob a mint.
+
+Bitcoin ecash mints stamp every token with one secret key. Here is a small one. Your browser can work out its key and print money the mint will accept.
+
+This mint is a toy that lives in this tab. Real keys are about 256 bits, far beyond any ordinary computer. A large quantum computer, or new mathematics, would not need to search.
+
+Steps
+
+0
+
+Per second
+
+…
+
+Cores
+
+…
+
+Clock
+
+0.0 s
+
+##### The small print: What is real here, and what is not.
+
+###### The scheme is real.
+
+The toy mint signs tokens the way Cashu's original keysets do: [blind signatures](https://github.com/cashubtc/nuts/blob/main/00.md) on a curve with the same equation as Bitcoin's, y² = x³ + 7. Only the numbers are smaller, and a real mint has one key for each note size instead of one for all.
+
+###### The size is not.
+
+Every two extra bits double the search. At the speed of an ordinary laptop, a 256-bit key would take about **10²³ years**. Nobody can do this to a real mint today.
+
+###### What would change that?
+
+Shor's algorithm. On a large enough quantum computer it computes the key directly instead of searching for it, and the size of the key hardly helps. No such machine exists yet, and nobody can say when one will. Ecash has an extra problem: when it happens, forged tokens look exactly like real ones.
+
+###### Is this about one particular mint?
+
+No, and it is not a flaw anyone made. Newer Cashu keysets and Fedimint sign on another curve, BLS12-381, which the same algorithm breaks. Sharing the key among guardians does not help, because the public key is enough. The argument is in [section 3 of the whitepaper](https://zapp.ing/paper/#3-break-analysis-of-deployed-ecash).
+
+###### What does Zapping not fix?
+
+The bitcoin behind a mint is still guarded by Bitcoin's own keys, and by whoever runs the mint. If SHA-256 falls, Zapping falls. A payment carries a proof of about 145 KB instead of a few hundred bytes. It runs on a test network only, and nobody outside the project has reviewed it yet.
+
+###### What did this page send?
+
+Nothing, until you try to rob Zapping. That part reads the mint's public pages and sends two requests, both of which it refuses. The search, the press and the picture stay in this tab. The code is in [site/js/heist](https://github.com/codician-team/zapping/tree/main/site/js/heist) and [heist](https://github.com/codician-team/zapping/tree/main/heist).
 
 ### Use cases: https://zapp.ing/use-cases/
 
@@ -409,6 +631,7 @@ The mint is one Cloudflare Worker with one SQLite Durable Object, at `https://za
 Every `POST` is `{ "body": "<JSON text>", "nonce": n }` with a SHA-256 proof-of-work stamp over the exact body text; transactions add `"proofs": [...]`. The mint checks the stamp first, then openings, spending conditions, nullifiers, the value rule, the supply cap and the turnstile (never more spends than entries).
 
 - `GET /api/ln`: The mint's Lightning node, in its own words: network, node id, channels, balances, and whether its outbound liquidity covers the supply. A self-report, not a proof of reserves.
+- `GET /api/room`: Anonymous polls: one room per group, with its own interface, described in docs/POLLS.md.
 - `GET /api/state`: The mint now: tree sizes and roots per denomination, supply and cap, rules and limits, the mint's clock, the seal (one hash over every root) and the latest transactions.
 - `GET /api/leaves`: The commitments in one denomination's tree, in order: `?d=4&from=0&limit=5000`.
 - `GET /api/log`: The ordered public transaction log, for replay: `?from=1&limit=500`.
@@ -444,20 +667,26 @@ site/                  the website and app, served as static files
   js/audit.js          the auditor: replays the whole log and verifies every proof in the browser
   js/embed-tip.js      the tip widget shown in other sites' pages (loader: embed.js)
   js/guilloche.js      engravings drawn from hashes
+  js/member.js         the library: prove you are on a list
+  js/poll/             anonymous polls: the rules (ballot.js), the client and the pages
+  js/heist/            the weakness, demonstrated: a toy signed mint, the key search and its drawing
   zk/                  the prover and verifier, compiled to WebAssembly
   llms.txt             a summary for language models (llms-full.txt: everything in one file)
   sw.js                offline support; never caches the mint
+cli/                   the terminal client: recount a poll, audit the mint, wallet
+heist/                 the key-search engine in Rust, for toy curves of 32 to 64 bits
+worker/room.js         anonymous polls: one SQLite Durable Object per room
 worker/index.js        the mint: one Cloudflare Worker and one SQLite Durable Object
 worker/zk/             the verifier the mint runs on every spend
 prover/                the hash-only STARK in Rust (Plonky3), its tests and its soundness case
 lightning/zapln/       a small HTTP service around LDK Node, the mint's Lightning node
 lightning/             server setup: install script and systemd unit
 www/                   a tiny Worker that redirects www.zapp.ing to zapp.ing
-tests/                 unit tests for the rules, end-to-end tests of a running mint
-tools/                 builds the document pages, the PDF, the icons, llms-full.txt and screenshots
+tests/                 unit tests for the rules, end-to-end tests of a running mint and of whole polls
+tools/                 the four-browser poll test and its film (record.mjs); builds the document pages, the PDF, the icons, llms-full.txt and screenshots
 ```
 
-`site/js/core.js` is one file shared by the wallet, the auditor and the mint, so all three agree byte for byte.
+`site/js/core.js` is one file shared by the wallet, the auditor and the mint, so all three agree byte for byte. The mint's HTTP interface is in [docs/API.md](https://github.com/codician-team/zapping/blob/main/docs/API.md).
 
 ## Run it yourself
 
@@ -480,6 +709,12 @@ With the local mint running, check everything end to end:
 ```bash
 npm run e2e
 ```
+
+```bash
+npm run e2e:poll
+```
+
+`node tools/record.mjs` runs a whole poll in four separate browsers.
 
 Deploy to your own Cloudflare account, after changing the routes in `wrangler.jsonc`:
 
@@ -508,6 +743,7 @@ Lightning needs a node of your own: `lightning/zapln` is a small HTTP service ar
 - [x] Zero-knowledge spend proofs, hash-only, proved in the browser
 - [x] Lightning on Bitcoin's test network: pay in, pay out
 - [x] Embeddable Lightning tip widgets for any website
+- [x] A terminal client, and a public audit that runs every day on GitHub's machines
 - [ ] Federation of guardians with hash-based signatures
 - [ ] Independent review and audit
 - [ ] Real bitcoin, with small limits
@@ -517,6 +753,8 @@ Lightning needs a node of your own: `lightning/zapln` is a small HTTP service ar
 ### Disclaimer: What Zapping is, and is not.
 
 **Zapping is open-source software.** It is published under the MIT licence, as is, with no warranty of any kind: not that it works, not that it is secure, not that it fits any purpose. Read the licence in the source code; it governs.
+
+**What the polls keep.** For each poll our server stores the encrypted question, names and answers, the proofs, and how many people joined and voted. It cannot read any of the text: the key is in your link and never reaches us. We keep no log of who visited or voted. Our host, Cloudflare, handles every connection and so sees network addresses. Everything is deleted about 30 days after a poll was last used; the host's own backups may last up to 30 days longer. What the polls do not protect against is [written down in full](https://github.com/codician-team/zapping/blob/main/docs/POLLS.md#what-it-does-not-protect-against).
 
 **Nobody behind Zapping holds your money.** Your notes are secrets kept in your own browser or app. No one else has a copy, and no one can recover them for you. If you clear your browser's data or delete the app, the notes are gone.
 
@@ -538,7 +776,7 @@ From https://zapp.ing/paper/ (PDF: https://zapp.ing/Zapping-Whitepaper.pdf).
 
 The Zapping project · zapp.ing
 
-**Version 1.2, 8 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.**
+**Version 1.3, 22 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.**
 
 #### Abstract
 
@@ -548,7 +786,9 @@ Bitcoin ecash mints issue private bearer tokens by signing them with an elliptic
 
 In the first week of December 2026, the US National Security Agency urged faster adoption of post-quantum cryptography, and two AI labs said their unreleased models had found mathematical weaknesses in legacy internet cryptography, while stressing there was no immediate threat [19]. Bitcoin fell from about $61,000 on 1 December to about $40,900 on 5 December, its lowest level in nearly three years [15][19]. No quantum computer has been publicly shown to be capable of breaking Bitcoin's cryptography [16]. On 3 December nine Bitcoin developers, signing as individuals, made post-quantum signatures their top priority [17].
 
-That work covers coins on the blockchain. It does not cover ecash. Fedimint's issuance uses threshold blind signatures over BLS12-381 [26]. Cashu's specification moved its current keysets to blind signatures on the same curve on 5 December 2026, keeping secp256k1 for token secrets and spend signatures; earlier keysets use secp256k1 throughout [20]. At the commits we read on 8 December, neither mint implementation (Nutshell, CDK) contained the new scheme, and one wallet library (cashu-ts) did. Mints built on that software still sign with secp256k1. A July 2026 summary by Cashu's lead developer of what the project had built and explored listed the move from secp256k1 to pairing-based cryptography and anonymous credentials, and named no post-quantum work [9]. No post-quantum blind signature scheme is widely deployed [18].
+On 6 December the Ethereum Foundation warned that BN254, a curve used by many zero-knowledge systems, "should now be treated as insecure", also against ordinary computers [30]. The warning is not about the curves ecash uses. It does show how such news arrives: as a notice to withdraw, addressed to systems already in use.
+
+The developers' statement covers coins on the blockchain. It does not cover ecash. Fedimint's issuance uses threshold blind signatures over BLS12-381 [26]. Cashu's specification moved its current keysets to blind signatures on the same curve on 5 December 2026, keeping secp256k1 for token secrets and spend signatures; earlier keysets use secp256k1 throughout [20]. At the commits we read on 8 December, neither mint implementation (Nutshell, CDK) contained the new scheme, and one wallet library (cashu-ts) did. Mints built on that software still sign with secp256k1. A July 2026 summary by Cashu's lead developer of what the project had built and explored listed the move from secp256k1 to pairing-based cryptography and anonymous credentials, and named no post-quantum work [9]. No post-quantum blind signature scheme is widely deployed [18].
 
 A federation is the strongest custody model ecash has, and it is the hardest to make post-quantum by replacing the signature. It needs a blind signature that is also a threshold signature, and the first lattice-based one was published in 2025 [10]. Removing the signature removes that problem.
 
@@ -889,7 +1129,15 @@ Milestones:
 6. Independent guardians, an independent audit, then a public test federation with small limits.
 7. The refundable-bond application.
 
-#### 16. Conclusion
+#### 16. Beyond money: anonymous polls
+
+The spend proof of Section 5 says: one entry on this public list is mine, here is its one-time code, and I sign this message. Nothing in that sentence is about money. With a list of people instead of a list of notes, it is a vote.
+
+Version 0.2 of the software runs anonymous polls at zapp.ing on the same proof, with no change to the circuit. A ballot is a note of denomination 1 whose condition field c holds the name of one poll, so that it is valid there and nowhere else. The transaction digest m is replaced by a hash of the exact question and the voter's encrypted answer. The nullifier stops a second vote. The list is closed before voting starts, so that everyone proves membership of the same set, and a result is published only when at least half the list has voted, and never fewer than three. Names, questions and answers are encrypted with a key that stays in the link and never reaches the server. Every participant recounts the poll from the proofs. The protocol, with what it does not protect against, is in the repository [31].
+
+Anonymous group signals of this kind are not new. Semaphore made them practical, with elliptic-curve proofs a few hundred bytes long that a blockchain can check. A hash-only proof is about 145 KB and is not made for that. What it offers is the absence of a curve and of a setup ceremony. Polls also give the proof system more use, and more scrutiny, than test-network money can, before anyone relies on it for either.
+
+#### 17. Conclusion
 
 Ecash gives Bitcoin its strongest privacy and its quietest failure mode, and a federation gives it its strongest custody. A keyless federation removes the one secret whose loss is invisible, and with it the need for threshold cryptography in issuance. The price is larger messages, heavier wallets, computational privacy and large guardian signatures, and the reserves remain only as safe as Bitcoin's own keys. The idea is old; proof systems have only recently made it practical. Published benchmarks suggest it is fast enough. How small the proofs can be made, and at what security level, is the empirical question this project is designed to answer.
 
@@ -924,6 +1172,8 @@ Ecash gives Bitcoin its strongest privacy and its quietest failure mode, and a f
 27. Ethereum Foundation. [Client-side proving benchmarks](https://ethproofs.org/csp-benchmarks). Results of 2 November 2026; code at [privacy-ethereum/csp-benchmarks](https://github.com/privacy-ethereum/csp-benchmarks).
 28. Google. [Longfellow ZK](https://github.com/google/longfellow-zk), with its [benchmarks](https://github.com/google/longfellow-zk/blob/main/docs/content/en/docs/benchmarks.md) and [version 2 performance table](https://github.com/google/longfellow-zk/blob/main/rust/README.md); Frigo, shelat. [Anonymous credentials from ECDSA](https://eprint.iacr.org/2024/2010). ePrint 2024/2010; IACR Communications in Cryptology 3(1), 2026.
 29. Zapping: Spend-Proof Survey and Estimate. Companion document, `PROVER_SURVEY.md`, 8 December 2026.
+30. Drake, Sanso. [A security warning about the BN254 curve](https://blog.ethereum.org/2026/12/06/bn254-security-warning). Ethereum Foundation Blog, 6 December 2026.
+31. Zapping: [Anonymous polls](https://github.com/codician-team/zapping/blob/main/docs/POLLS.md). Protocol and limits, December 2026.
 
 ## Prover survey (full text)
 

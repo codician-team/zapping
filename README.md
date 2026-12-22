@@ -1,37 +1,86 @@
 <p align="center">
-  <a href="https://zapp.ing"><img src="docs/images/banner.png" alt="Zapping: cash with no key to steal. Keyless, hash-only ecash for Bitcoin." width="100%"></a>
+  <a href="https://zapp.ing"><img src="docs/images/polls.webp" alt="Four phones side by side. Ayşe asks whether to cancel the Monday meeting and sends a link. Ben, Chloé and Deniz each take a sealed ballot. The ballots leave the names, mix, and are counted on all four phones: 2 yes, 2 no." width="100%"></a>
 </p>
 
 <h1 align="center">Zapping</h1>
 
 <p align="center">
-  <b>Keyless, hash-only ecash for Bitcoin.</b><br>
-  Private Bitcoin cash that nobody can counterfeit, even if today's elliptic-curve cryptography breaks.
+  <b>Everyone answers. Nobody knows who.</b><br>
+  Anonymous polls for your group. Anyone can recount them, and not even the server can see who said what.
 </p>
 
 <p align="center">
-  <a href="https://zapp.ing"><img alt="Live at zapp.ing" src="https://img.shields.io/badge/live-zapp.ing-1b1340?style=flat-square"></a>
+  <a href="https://zapp.ing"><b>Make a poll</b></a> ·
+  <a href="https://zapp.ing/poll/#practice">Try it with seven pretend friends</a> ·
+  <a href="docs/POLLS.md">How it works</a> ·
+  <a href="#prove-you-are-on-a-list">Use the library</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/codician-team/zapping/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/codician-team/zapping/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/codician-team/zapping/actions/workflows/audit.yml"><img alt="Daily public audit" src="https://github.com/codician-team/zapping/actions/workflows/audit.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-0b7566?style=flat-square"></a>
-  <img alt="Status: test sats on Mutinynet, no real bitcoin" src="https://img.shields.io/badge/status-test%20sats%20on%20Mutinynet-d21d57?style=flat-square">
-  <img alt="Zero-knowledge: hash-only STARK (Plonky3)" src="https://img.shields.io/badge/ZK-hash--only%20STARK-0b7566?style=flat-square">
-  <a href="https://zapp.ing/app/"><img alt="Installable app" src="https://img.shields.io/badge/app-installable%20PWA-7c5cff?style=flat-square"></a>
-  <a href="WHITEPAPER_IDEA.md"><img alt="Whitepaper 1.2" src="https://img.shields.io/badge/whitepaper-1.2-564c85?style=flat-square"></a>
+  <img alt="Not independently reviewed" src="https://img.shields.io/badge/outside%20review-not%20yet-d21d57?style=flat-square">
 </p>
 
-<p align="center">
-  <a href="https://zapp.ing">Website</a> ·
-  <a href="https://zapp.ing/play/">Wallet</a> ·
-  <a href="https://zapp.ing/use-cases/">Use cases</a> ·
-  <a href="https://zapp.ing/widgets/">Tip widgets</a> ·
-  <a href="https://zapp.ing/audit/">Public audit</a> ·
-  <a href="https://zapp.ing/app/">Get the app</a> ·
-  <a href="WHITEPAPER_IDEA.md">Whitepaper</a> (<a href="Zapping-Whitepaper.pdf">PDF</a>)
-</p>
+Most "anonymous" polls ask you to trust whoever runs them. This one asks for much less:
+
+- **One ballot, one vote.** Your browser proves that one ballot on the list is yours without saying which. A second try is refused.
+- **We can't read it.** The question, the names and the answers are encrypted with a key that stays in the link, after the `#`. Browsers never send that part.
+- **Anyone can recount.** Every device checks every proof and adds up the answers itself. So can you, without our website:
+
+```bash
+npx github:codician-team/zapping recount "https://zapp.ing/poll/#..."
+```
+
+There is no account and nothing to install. Once a group has joined, it can answer up to 11 more questions without joining again, and nothing in the votes links one to the next.
+
+It is for teams, clubs and Friday nights, not for elections. Small groups give people away, anyone with the link can join under any name, and nobody outside the project has reviewed the code yet. [What it does not protect against](docs/POLLS.md#what-it-does-not-protect-against) is written down in full.
+
+## Prove you are on a list
+
+The part underneath is a small library: prove that you are on a public list without revealing which entry is yours. It uses a zero-knowledge proof built from SHA-256 alone, so there is no trusted setup and no elliptic curve. A proof is about 145 KB, takes a browser about a second to make and a few milliseconds to check.
+
+```js
+import { entry, prove, verify } from "zapping";
+
+const list = [entry("lunch").commitment, entry("lunch").commitment]; // two other people
+const me = entry("lunch");                                           // my secret, kept on my device
+list.push(me.commitment);                                            // public
+
+const { code, proof } = prove({ list, entry: me, scope: "lunch", message: "pizza" });
+verify({ list, scope: "lunch", message: "pizza", code, proof });     // true, and it does not say which entry
+```
+
+`code` is the same every time an entry is used, so you can refuse a second vote. Install it with `npm install github:codician-team/zapping`. The code is [`site/js/member.js`](site/js/member.js); the argument for the proof, with its limits, is [prover/SOUNDNESS.md](prover/SOUNDNESS.md).
+
+**Why another one?** [Semaphore](https://semaphore.pse.dev) is the established library for this, and its proofs use the curve BN254. On 6 December 2026 the Ethereum Foundation [warned](https://blog.ethereum.org/2026/12/06/bn254-security-warning) that BN254 "should now be treated as insecure", and [ethereum.org](https://ethereum.org/apps/semaphore/) now says so on Semaphore's page. This proof has no curve to break. That has a price, so here are both sides:
+
+| | Zapping | Semaphore |
+|---|---|---|
+| Rests on | SHA-256 | the curve BN254 |
+| Trusted setup | none | yes |
+| Size of a proof | about 145 KB | a few hundred bytes |
+| Checked by a smart contract | not practical | yes, that is what it is made for |
+| Track record | new, not reviewed | years of use, audited |
 
 ---
 
-## What is Zapping?
+# Zapping cash
+
+The same proof is also money. Zapping began as **keyless ecash for Bitcoin**, and that is still here: a [mint](https://zapp.ing/cash/), a [wallet](https://zapp.ing/play/), [tip widgets](https://zapp.ing/widgets/), [eight use cases](https://zapp.ing/use-cases/) and a [public audit](https://zapp.ing/audit/), on Bitcoin's Mutinynet test network, with test sats that have no value.
+
+```bash
+npx github:codician-team/zapping audit
+```
+
+That replays the live mint's whole history on your machine: every proof, every balance, every root. A note is only text, so money goes through a pipe:
+
+```bash
+npx github:codician-team/zapping send 21 | ssh friend npx github:codician-team/zapping claim
+```
+
+## What is it?
 
 Bitcoin ecash mints such as [Cashu](https://cashu.space) and [Fedimint](https://fedimint.org) give people private, instant Bitcoin payments. Every one of them works by **signing tokens with a secret key**. If the elliptic curve behind that key is ever broken, by a quantum computer or by new mathematics, anyone can work out the key and print tokens the mint cannot tell from real ones. Sharing the key among several operators does not help: the public key alone gives the whole secret away.
 
@@ -40,22 +89,6 @@ Bitcoin ecash mints such as [Cashu](https://cashu.space) and [Fedimint](https://
 The idea of ecash with no issuing secret dates back to 1999. Zapping applies it to Bitcoin with Lightning, specifies a federation of operators with explicit rules for misbehaviour, and gives existing mints a migration path. It is open source and live at **[zapp.ing](https://zapp.ing)**.
 
 > **Status:** the mint, the wallet, the app, a public audit, eight working use cases, embeddable Lightning tip widgets and **zero-knowledge spends** are live with **test sats on Bitcoin's Mutinynet test network**, in and out over Lightning. Zapping is open-source software offered as is, with no custody and no warranty. Do not use it with real money. See [What works today](#what-works-today).
-
-## Contents
-
-- [Why keyless](#why-keyless)
-- [How it works](#how-it-works)
-- [Screenshots](#screenshots)
-- [What works today](#what-works-today)
-- [Use cases](#use-cases)
-- [The app](#the-app)
-- [Architecture](#architecture)
-- [The mint's interface](#the-mints-interface)
-- [Run it yourself](#run-it-yourself)
-- [Roadmap](#roadmap)
-- [FAQ](#faq)
-- [Related projects and prior art](#related-projects-and-prior-art)
-- [Contributing, security and citing](#contributing-security-and-citing)
 
 ## Why keyless
 
@@ -94,30 +127,21 @@ Spending conditions are sealed into the note too: hash locks (the same lock Ligh
 
 <table>
   <tr>
-    <td width="50%"><a href="https://zapp.ing"><img src="docs/images/home-desktop.png" alt="Home page: an engraved seal drawn from the mint's live hash, with the count of notes sealed"></a><br><sub><b>Home.</b> The engraving is drawn from the mint's live hash and changes whenever anyone pays.</sub></td>
+    <td width="50%"><a href="https://zapp.ing"><img src="docs/images/home-desktop.png" alt="Home page: an engraved seal drawn from the mint's live hash"></a><br><sub><b>Home.</b> The engraving is drawn from the mint's live hash and changes whenever anyone pays.</sub></td>
     <td width="50%"><a href="https://zapp.ing/audit/"><img src="docs/images/audit-desktop.png" alt="Audit page: the traced plate in register with the mint's seal, verdict Everything adds up"></a><br><sub><b>Public audit.</b> Your browser replays the whole history and brings its seal into register with the mint's.</sub></td>
   </tr>
   <tr>
     <td><a href="https://zapp.ing/play/"><img src="docs/images/wallet-desktop.png" alt="Wallet page with engraved notes and a journal of what happened"></a><br><sub><b>Wallet.</b> Each note is engraved from its own commitment; the journal explains every step.</sub></td>
-    <td><a href="https://zapp.ing/use-cases/"><img src="docs/images/use-cases-desktop.png" alt="Use cases page with eight live demos"></a><br><sub><b>Use cases.</b> Eight demos running on the live mint.</sub></td>
-  </tr>
-  <tr>
-    <td><a href="https://zapp.ing/widgets/"><img src="docs/images/widgets-desktop.png" alt="Widgets page: a tip button, a card and an engraved banknote, each payable from any Lightning wallet"></a><br><sub><b>Tip widgets.</b> One line of code puts a Lightning tip button, card or banknote on any site.</sub></td>
-    <td><a href="https://zapp.ing/app/"><img src="docs/images/app-desktop.png" alt="App page: install the wallet from the site"></a><br><sub><b>The app.</b> Installs from zapp.ing on phones and computers.</sub></td>
+    <td><a href="https://zapp.ing/widgets/"><img src="docs/images/widgets-desktop.png" alt="Widgets page: a tip button, a card and an engraved banknote"></a><br><sub><b>Tip widgets.</b> One line of code puts a Lightning tip button, card or banknote on any site.</sub></td>
   </tr>
 </table>
-
-<p align="center">
-  <img src="docs/images/home-phone.png" alt="Home on a phone" width="23%">
-  <img src="docs/images/wallet-phone.png" alt="Wallet on a phone" width="23%">
-  <img src="docs/images/use-cases-phone.png" alt="Use cases on a phone" width="23%">
-  <img src="docs/images/app-phone.png" alt="App install page on a phone" width="23%">
-</p>
 
 ## What works today
 
 | | Part | Status |
 |---|---|---|
+| ✅ | **A demonstration of the weakness** | Live. Your browser cracks a toy signed mint's key, forges notes it accepts, then tries the live Zapping mint. See [zapp.ing/heist](https://zapp.ing/heist/) and [heist/README.md](heist/README.md). |
+| ✅ | **Terminal client** | Audit the mint, hold notes, send them through a pipe. The same wallet code as the browser, with no dependencies. |
 | ✅ | **Mint** | Live on Cloudflare. SHA-256 commitments, a Merkle tree per denomination, nullifiers, a turnstile (never more spends than entries), a supply cap, proof-of-work stamps against spam. |
 | ✅ | **Wallet** | Live. Notes stay in your browser. Hand over notes by link, ask to be paid with a payment code, burn. |
 | ✅ | **Spending conditions** | Live. Hash locks, owner locks, time locks, all/any, enforced by the mint. |
@@ -187,41 +211,26 @@ site/                  the website and app, served as static files
   js/audit.js          the auditor: replays the whole log and verifies every proof in the browser
   js/embed-tip.js      the tip widget shown in other sites' pages (loader: embed.js)
   js/guilloche.js      engravings drawn from hashes
+  js/member.js         the library: prove you are on a list
+  js/poll/             anonymous polls: the rules (ballot.js), the client and the pages
+  js/heist/            the weakness, demonstrated: a toy signed mint, the key search and its drawing
   zk/                  the prover and verifier, compiled to WebAssembly
   llms.txt             a summary for language models (llms-full.txt: everything in one file)
   sw.js                offline support; never caches the mint
+cli/                   the terminal client: recount a poll, audit the mint, wallet
+heist/                 the key-search engine in Rust, for toy curves of 32 to 64 bits
+worker/room.js         anonymous polls: one SQLite Durable Object per room
 worker/index.js        the mint: one Cloudflare Worker and one SQLite Durable Object
 worker/zk/             the verifier the mint runs on every spend
 prover/                the hash-only STARK in Rust (Plonky3), its tests and its soundness case
 lightning/zapln/       a small HTTP service around LDK Node, the mint's Lightning node
 lightning/             server setup: install script and systemd unit
 www/                   a tiny Worker that redirects www.zapp.ing to zapp.ing
-tests/                 unit tests for the rules, end-to-end tests of a running mint
-tools/                 builds the document pages, the PDF, the icons, llms-full.txt and screenshots
+tests/                 unit tests for the rules, end-to-end tests of a running mint and of whole polls
+tools/                 the four-browser poll test and its film (record.mjs); builds the document pages, the PDF, the icons, llms-full.txt and screenshots
 ```
 
-`site/js/core.js` is one file shared by the wallet, the auditor and the mint, so all three agree byte for byte.
-
-## The mint's interface
-
-| Request | What it does |
-|---|---|
-| `GET /api/state` | Tree sizes and roots, supply, rules, the mint's clock, and the seal (one hash over every root) |
-| `GET /api/log?from=1` | The ordered transaction log, for replay |
-| `GET /api/leaves?d=4` | The commitments in one tree |
-| `GET /api/find?cm=…` · `GET /api/found?cm=a,b,…` | Whether commitments are in a tree, and where |
-| `GET /api/proof?tx=…&i=…` | The zero-knowledge proof for one input of a transaction (binary, immutable) |
-| `GET /api/spent?nf=…` | Whether a nullifier has been spent |
-| `GET /api/request?id=…` | A payment code: its envelopes and how many are filled |
-| `GET /api/jar?id=…` | A tip jar: free envelopes and the total received |
-| `GET /api/ln` | The Lightning node: network, channels, what it can pay out, and whether it covers the supply |
-| `POST /api/quote` · `GET /api/quote?id=…` | Pay in: get a Lightning invoice, then its state (`open`, `paid`, `issued`, `expired`) |
-| `GET /api/payout?bolt11=…` | Pay out: what an invoice costs, fee reserve included |
-| `GET /api/withdrawal?id=…` | A payout's state while the node pays it |
-| `POST /api/tx` | `faucet`, `swap`, `burn`, `deposit` or `withdraw`, sent as `{ "body": "<JSON text>", "nonce": n }` |
-| `POST /api/board` | Store a payment code (`request`) or add envelopes to a tip jar (`jar`) |
-
-Every `POST` carries a proof-of-work stamp over the exact body text. The mint checks the stamp first, then the cheap checks (format, roots, nullifiers, conditions, the value rule, the supply cap, the turnstile) and the STARK proofs last. A proof is bound to its transaction, so it cannot be lifted onto another one.
+`site/js/core.js` is one file shared by the wallet, the auditor and the mint, so all three agree byte for byte. The mint's HTTP interface is in [docs/API.md](docs/API.md).
 
 ## Run it yourself
 
@@ -244,6 +253,12 @@ With the local mint running, check everything end to end:
 ```bash
 npm run e2e
 ```
+
+```bash
+npm run e2e:poll
+```
+
+`node tools/record.mjs` runs a whole poll in four separate browsers.
 
 Deploy to your own Cloudflare account, after changing the routes in `wrangler.jsonc`:
 
@@ -272,6 +287,7 @@ Lightning needs a node of your own: `lightning/zapln` is a small HTTP service ar
 - [x] Zero-knowledge spend proofs, hash-only, proved in the browser
 - [x] Lightning on Bitcoin's test network: pay in, pay out
 - [x] Embeddable Lightning tip widgets for any website
+- [x] A terminal client, and a public audit that runs every day on GitHub's machines
 - [ ] Federation of guardians with hash-based signatures
 - [ ] Independent review and audit
 - [ ] Real bitcoin, with small limits

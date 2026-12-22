@@ -1,8 +1,17 @@
 # Zapping
 
-> Zapping is a keyless, hash-only ecash mint for Bitcoin. Tokens are SHA-256 commitments in public append-only Merkle trees; spending one reveals a one-time nullifier and a zero-knowledge proof (a hash-only Plonky3 STARK, proved in the browser in about a second), so the mint never learns which note was spent and there is no issuance key to steal or break. It is open-source software (MIT licence, source at https://github.com/codician-team/zapping) running at zapp.ing on Bitcoin's Mutinynet test network, with test sats only.
+> Zapping makes anonymous polls that a group can recount for itself. Each person on a list gets one vote, proved with a hash-only zero-knowledge proof (a Plonky3 STARK on SHA-256, made in the browser in about a second) that never says which entry is theirs. Names, questions and answers are encrypted with a key that stays in the link, so the server cannot read them. The same proof also runs Zapping cash, a keyless, hash-only ecash mint for Bitcoin on the Mutinynet test network. It is open-source software (MIT licence, source at https://github.com/codician-team/zapping) running at zapp.ing.
 
-Key facts:
+Key facts about polls:
+
+- How it works: everyone opens one link and takes a sealed ballot under a name the others can see; the list closes; each device proves that one ballot on the list is its own, without saying which, and signs its answer with that proof; every device checks every proof and counts. A one-time code stops a second vote.
+- One group can answer 12 questions after joining once, and nothing in the votes links them. 3 to 100 people. No account. Rooms are deleted 30 days after they were last used.
+- Recount without the website: `npx github:codician-team/zapping recount "<poll link>"`.
+- Limits: small groups and unanimous answers give people away; anyone with the link can join under any name; the server sees when and from which address a sealed vote arrives, so a server working together with a group member could match them; no protection against vote buying; no outside review yet. Not for elections.
+- As a library: `import { entry, prove, verify } from "zapping"` proves membership of a public list without revealing which entry, with no trusted setup and no elliptic curves. A proof is about 145 KB.
+- Protocol: https://github.com/codician-team/zapping/blob/main/docs/POLLS.md
+
+Key facts about the cash:
 
 - No issuing key. Nothing secret exists that could make new tokens, so breaking elliptic curves, by a quantum computer or by new mathematics, does not let anyone forge them. Token soundness rests on SHA-256 alone. The bitcoin a mint holds stays under Bitcoin's own cryptography until Bitcoin itself upgrades.
 - Private spends. A spend carries a one-time nullifier and a hash-only STARK (Plonky3, SHA-256 only, about 145 KB) proving that one entry on the public list is the spender's, without saying which. The mint and the public auditor verify it.
@@ -15,8 +24,10 @@ Key facts:
 
 ## Pages
 
-- [Home](https://zapp.ing/): What Zapping is, how a payment works (seal, prove, cancel), the live mint's count, the costs, what works today, and a short FAQ.
-- [Whitepaper](https://zapp.ing/paper/): Version 1.2 of the design: break analysis of deployed ecash, the hash-only construction, the federation and its guardrails, spending conditions, costs, related work and the evaluation plan.
+- [Home](https://zapp.ing/): Make an anonymous poll, how it works, and what it cannot do. [Practice](https://zapp.ing/poll/#practice) runs a whole poll with seven pretend friends in one browser tab.
+- [Cash](https://zapp.ing/cash/): What the keyless mint is, how a payment works (seal, prove, cancel), the live mint's count, the costs, what works today, and a short FAQ.
+- [Rob a mint](https://zapp.ing/heist/): An interactive demonstration of why signed ecash depends on its key. The browser cracks the secret key of a toy mint (a 40 to 64 bit curve shaped like secp256k1, by Pollard rho), forges notes the toy mint accepts, then tries the live Zapping mint, which has no key and refuses. Real keys are about 256 bits and cannot be cracked this way.
+- [Whitepaper](https://zapp.ing/paper/): Version 1.3 of the design: break analysis of deployed ecash, the hash-only construction, the federation and its guardrails, spending conditions, costs, related work and the evaluation plan.
 - [Wallet](https://zapp.ing/play/): The browser wallet on the live test mint: pay in and out over Lightning, hand notes over by link, ask to be paid with a payment code, and spend with a zero-knowledge proof made on the device.
 - [Use cases](https://zapp.ing/use-cases/): Eight working demos on the live mint: a tip button for a site or stream, a lucky envelope for the group chat (uneven shares, first to open each catch one), a riddle with sats behind it (locked by the hash of the answer), buying a coffee with a payment code, pocket money that unlocks every week (time-locked), cash on paper (a printable engraved banknote with a QR hand-over link), paying a friend back, and a refundable deposit.
 - [Tip widgets](https://zapp.ing/widgets/): Embeddable Lightning tip widgets for any website: a button, a card and an engraved banknote, in paper or ink, with a builder and one line of copy-paste code. Visitors tip from any Lightning wallet; tips land privately in the owner's tip jar.
@@ -27,13 +38,14 @@ Key facts:
 ## Full text
 
 - [llms-full.txt](https://zapp.ing/llms-full.txt): Everything in one Markdown file: the site's text, the FAQ, where Zapping fits among related projects, the mint's HTTP API, status and limitations, and the full whitepaper and prover survey.
-- [Whitepaper (PDF)](https://zapp.ing/Zapping-Whitepaper.pdf): The whitepaper, version 1.2, as a PDF.
+- [Whitepaper (PDF)](https://zapp.ing/Zapping-Whitepaper.pdf): The whitepaper, version 1.3, as a PDF.
 
 ## Source code
 
+- Terminal client (Node 20+, no dependencies): `npx github:codician-team/zapping audit` replays and verifies the live mint's whole history; `recount` checks a poll; `gift`, `send`, `claim`, `deposit`, `withdraw` and `seal` are the other commands.
 - [codician-team/zapping on GitHub](https://github.com/codician-team/zapping): One repository under the MIT licence: the mint (a Cloudflare Worker with a SQLite Durable Object), the wallet and auditor, the Rust prover and its soundness case, and the Lightning node setup. Issues and pull requests are welcome; vulnerabilities are reported privately through its Security tab.
 - [The proof's soundness case](https://github.com/codician-team/zapping/blob/main/prover/SOUNDNESS.md): The relation the hash-only STARK proves, its constraints down to SHA-256, zero knowledge, the tests behind it and its known limitations.
-- [How to cite](https://github.com/codician-team/zapping/blob/main/CITATION.cff): Cite the whitepaper as "Zapping: A Keyless, Hash-Only Federated Ecash Mint for Bitcoin", version 1.2, The Zapping project, 2026, https://zapp.ing.
+- [How to cite](https://github.com/codician-team/zapping/blob/main/CITATION.cff): Cite the whitepaper as "Zapping: A Keyless, Hash-Only Federated Ecash Mint for Bitcoin", version 1.3, The Zapping project, 2026, https://zapp.ing.
 
 ## Optional
 

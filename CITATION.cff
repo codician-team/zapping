@@ -8,8 +8,8 @@ abstract: >-
   break analysis of deployed ecash under elliptic-curve compromise, a migration
   path for existing mints, and a federation design with rules for misbehaviour.
 type: software
-version: "1.2"
-date-released: "2026-12-08"
+version: "1.3"
+date-released: "2026-12-22"
 license: MIT
 url: "https://zapp.ing"
 repository-code: "https://github.com/codician-team/zapping"
