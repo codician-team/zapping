@@ -126,7 +126,7 @@ export async function recount({ link, question = null, json = false }) {
     origin = where.origin; id = B.roomId(secret);
     const at = (path, more = "") => path + "?id=" + id + more;
     try { room = await server.json(at("/api/room")); }
-    catch (e) { throw e.status === 404 ? new Error("There is no poll at that link. Either the link is cut short, or the poll was deleted, which happens 30 days after it was last used.") : e; }
+    catch (e) { throw e.status === 404 ? new Error("There is no poll at that link. Either the link is cut short, or the poll was deleted, which happens two weeks after it was last used.") : e; }
     if (!Array.isArray(room.members) || !Array.isArray(room.polls) || !room.polls.length) throw new Error("The server at " + origin + " did not answer like a poll server.");
     const total = room.polls.length;
     if (question > total) throw new Error("This group has been asked " + plural(total, "question") + ", so there is no question " + question + ".");

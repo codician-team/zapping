@@ -132,7 +132,7 @@ async function recount(room, slot, mine) {
 async function bundle(id, slot, from) {
   const res = await fetch(url(id, "/proofs", "&slot=" + slot + "&from=" + from)), all = Buffer.from(await res.arrayBuffer()), out = [];
   assert.equal(res.status, 200);
-  assert.equal(res.headers.get("cache-control"), "public, max-age=2592000, immutable");
+  assert.equal(res.headers.get("cache-control"), "public, max-age=1209600, immutable");
   for (let at = 0; at < all.length; at += 4 + all.readUInt32BE(at)) out.push(all.subarray(at + 4, at + 4 + all.readUInt32BE(at)));
   return out;
 }
@@ -209,7 +209,7 @@ const group = [ada, ben, ...rush.filter((_, i) => landed[i].ok)];
 let state = await get(id);
 assert.ok(state.started && state.members.length === 4, "the list closed with the fourth person");
 assert.deepEqual(state.members.map((m) => m.cms[0]).sort(), group.map((p) => p.first).sort());
-await kept(id, 30, "a closed list");
+await kept(id, 14, "a closed list");
 await refused(409, "joining after the close", send(id, eve.join));
 await refused(409, "closing twice", send(id, { kind: "start", key }));
 console.log("list ok: only with the link; one person taken off, three raced for two places, closed by itself at four");

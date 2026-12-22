@@ -65,7 +65,7 @@ One Durable Object per room, in [`worker/room.js`](../worker/room.js). Every add
 | `end` | `key`, `slot` | the host, while that poll is open |
 | `ask` | `key`, `slot`, `sealed` | the host, once the last poll has ended |
 
-The list closes by itself when `size` people have joined. A poll ends by itself when there are as many votes as people. A room is deleted 30 days after its last action, 7 days if its list was never closed, and one day if nobody ever joined. The time is rounded up to a whole day, so that it does not show when the last vote came. New rooms, requests and connections are limited per network address; the counters live in memory at Cloudflare for a minute and are not logged.
+The list closes by itself when `size` people have joined. A poll ends by itself when there are as many votes as people. A room is deleted 14 days after its last action, 7 days if its list was never closed, and one day if nobody ever joined. The time is rounded up to a whole day, so that it does not show when the last vote came. New rooms, requests and connections are limited per network address; the counters live in memory at Cloudflare for a minute and are not logged.
 
 ## What each party can and cannot do
 

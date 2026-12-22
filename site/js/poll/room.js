@@ -15,8 +15,14 @@ export const known = () => Object.entries(all()).map(([secret, r]) => ({ secret,
 export function forget(secret) { const x = all(); delete x[secret]; localStorage.setItem(KEY, JSON.stringify(x)); }
 
 // ---------------------------------------------------------------- the server
+const midnight = () => { const d = new Date(); d.setUTCHours(24, 0, 0, 0); return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+const DAY_DONE = "So many people are using this today that the free hosting is used up. It starts again at " + midnight() + ", your time. Nothing you sent was counted.";
 async function answer(res) {
-  const data = await res.json().catch(() => ({ ok: false, error: "The server did not answer properly." }));
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); }
+  // Cloudflare's own page for a free account that has done its day's work
+  catch { data = { ok: false, error: /1027/.test(text) ? DAY_DONE : "The server did not answer properly." }; }
   if (!res.ok || !data.ok) throw Object.assign(new Error(data.error || "The server refused."), { status: res.status });
   return data;
 }

@@ -24,11 +24,13 @@ export const STAMP_BITS = { create: 18, join: 14, vote: 16, remove: 10, start: 1
 const DAY = 86400;
 // Days a room is kept after its last action: with nobody in it, while its list
 // is open, and from then on.
-const KEEP = { empty: 1, open: 7, closed: 30 };
+// Proofs are most of what is stored, and storage on
+// a free account is small, so two weeks is all a finished poll gets.
+const KEEP = { empty: 1, open: 7, closed: 14 };
 const MAX_SOCKETS = 300; // per room
 const PROOFS_PER_ANSWER = 16; // about 2.3 MB
 // A published proof never changes, so browsers may keep it as long as we do.
-const PROOF_HEADERS = { "content-type": "application/octet-stream", "cache-control": "public, max-age=2592000, immutable" };
+const PROOF_HEADERS = { "content-type": "application/octet-stream", "cache-control": "public, max-age=1209600, immutable" };
 const MAX_BODY = 12288; // the largest is a question with 100 invitations, about 10 KB
 const MAX_PROOF_BYTES = 200000; // proofs are about 145 KB
 const MAX_PROOF_TEXT = Math.ceil((MAX_PROOF_BYTES * 4) / 3) + 4;
@@ -49,6 +51,9 @@ const NO_ROOM = "There is no room with that id.";
 
 function refusal(err) {
   if (err instanceof Refused) return fail(err.status, err.message);
+  // A free account may do so much in a day; what Cloudflare says then names
+  // the limit. Nothing was changed.
+  if (/exceeded|limit|free tier/i.test(String(err && err.message))) return fail(503, "This server has used up its free allowance for today. It starts again at midnight UTC. Nothing you sent was counted.");
   // Where it broke, without the message, which could quote a request.
   console.error("room", String(err && err.stack).split("\n").filter((l) => /^\s+at /.test(l)).join("\n"));
   return fail(500, "The room hit an internal error.");
@@ -155,8 +160,6 @@ export class Room extends DurableObject {
   createTables() {
     this.sql.exec(`CREATE TABLE room (host TEXT NOT NULL, pass TEXT NOT NULL, size INTEGER, started INTEGER NOT NULL, v INTEGER NOT NULL, expires INTEGER NOT NULL)`);
     this.sql.exec(`CREATE TABLE member (n INTEGER PRIMARY KEY, name TEXT NOT NULL, cms TEXT NOT NULL)`);
-    // every commitment in the room, so that none can be on the list twice
-    this.sql.exec(`CREATE TABLE ballot (cm TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID`);
     // `root` is empty until the poll opens; `votes` is only a count, and stays
     // when the votes themselves are withheld
     this.sql.exec(`CREATE TABLE poll (slot INTEGER PRIMARY KEY, sealed TEXT NOT NULL, root TEXT, votes INTEGER NOT NULL, ended INTEGER NOT NULL, withheld INTEGER NOT NULL)`);
@@ -194,16 +197,18 @@ export class Room extends DurableObject {
 
   // Every change to a room goes through here: all of it happens, or none.
   // `news` says what the open pages hear of it besides the new version.
+  // The alarm is a write of its own, so it is only moved when the day changes.
   async change(work, news = () => ({})) {
-    let expires;
+    let expires, before;
     this.ctx.storage.transactionSync(() => {
       work();
+      before = this.room().expires;
       expires = this.nextExpiry();
       this.sql.exec(`UPDATE room SET v = v + 1, expires = ?`, expires);
     });
     const { v } = this.room();
     this.tell({ v, ...news() });
-    await this.ctx.storage.setAlarm(expires * 1000);
+    if (expires !== before) await this.ctx.storage.setAlarm(expires * 1000);
     return json({ ok: true, v });
   }
 
@@ -343,10 +348,10 @@ export class Room extends DurableObject {
     if (new Set(cms).size !== SLOTS) throw new Refused(400, "The same commitment appears twice.");
     const count = this.memberCount();
     if (count >= MAX_PEOPLE) throw new Refused(409, "The list is full.");
-    if (cms.some((cm) => this.sql.exec(`SELECT 1 FROM ballot WHERE cm = ?`, cm).toArray().length)) throw new Refused(409, "A commitment is already on the list.");
+    const taken = new Set(this.members().flatMap((m) => m.cms));
+    if (cms.some((cm) => taken.has(cm))) throw new Refused(409, "A commitment is already on the list.");
     return this.change(() => {
       const { n } = this.sql.exec(`INSERT INTO member (name, cms) VALUES (?, ?) RETURNING n`, name, JSON.stringify(cms)).one();
-      for (const cm of cms) this.sql.exec(`INSERT INTO ballot (cm, n) VALUES (?, ?)`, cm, n);
       if (invitation) this.sql.exec(`UPDATE invite SET n = ? WHERE hash = ?`, n, invitation);
       if (count + 1 === room.size) this.closeList();
     }, () => ({ started: !!this.room().started, invited: this.invited(), member: { name, cms } }));
@@ -369,11 +374,10 @@ export class Room extends DurableObject {
     const { started } = this.hosted(key), first = this.lastPoll();
     if (started && (first.slot > 0 || first.ended)) throw new Refused(409, "The first poll is over. Nobody can be taken off the list any more.");
     if (!is32(cm)) throw new Refused(400, "Name the person by their first commitment.");
-    const found = this.sql.exec(`SELECT m.n, m.cms FROM ballot b JOIN member m ON m.n = b.n WHERE b.cm = ?`, cm).toArray()[0];
-    if (!found || JSON.parse(found.cms)[0] !== cm) throw new Refused(404, "That person is not on the list.");
+    const found = this.sql.exec(`SELECT n, cms FROM member`).toArray().find((m) => JSON.parse(m.cms)[0] === cm);
+    if (!found) throw new Refused(404, "That person is not on the list.");
     return this.change(() => {
       this.sql.exec(`DELETE FROM member WHERE n = ?`, found.n);
-      this.sql.exec(`DELETE FROM ballot WHERE n = ?`, found.n);
       if (this.hasTable("invite")) this.sql.exec(`UPDATE invite SET n = NULL WHERE n = ?`, found.n);
       if (started) this.reopenList();
     });

@@ -5,7 +5,7 @@
 Key facts about polls:
 
 - How it works: everyone opens one link and takes a sealed ballot under a name the others can see; the list closes; each device proves that one ballot on the list is its own, without saying which, and signs its answer with that proof; every device checks every proof and counts. A one-time code stops a second vote.
-- One group can answer 12 questions after joining once, and nothing in the votes links them. 3 to 100 people. No account. Rooms are deleted 30 days after they were last used.
+- One group can answer 12 questions after joining once, and nothing in the votes links them. 3 to 100 people. No account. Rooms are deleted two weeks after they were last used.
 - Recount without the website: `npx github:codician-team/zapping recount "<poll link>"`.
 - Limits: small groups and unanimous answers give people away; anyone with the link can join under any name; the server sees when and from which address a sealed vote arrives, so a server working together with a group member could match them; no protection against vote buying; no outside review yet. Not for elections.
 - As a library: `import { entry, prove, verify } from "zapping"` proves membership of a public list without revealing which entry, with no trusted setup and no elliptic curves. A proof is about 145 KB.

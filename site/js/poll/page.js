@@ -28,7 +28,7 @@ function gone(words) { document.body.dataset.stage = "gone"; text("question", "T
 function blank() {
   document.body.dataset.stage = "blank"; text("kicker", "A new poll"); text("question", "Ask your group."); text("say", "Everyone gets one vote. Nobody can see who said what.");
   show("fresh", true); askNew();
-  const mine = known().filter((r) => Date.now() - r.at < 30 * 86400000);
+  const mine = known().filter((r) => Date.now() - r.at < 14 * 86400000);
   if (!mine.length) return;
   show("earlier", true);
   mine.slice(0, 8).forEach((r) => { const a = document.createElement("a"); a.href = "#" + B.secretToText(r.secret); a.textContent = (r.host ? "Asked" : "Joined") + " on " + new Date(r.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" }); $("#earlierlist").append(a); });
@@ -272,7 +272,7 @@ function open(room, { pretend = false, name = "" } = {}) {
     clearTimeout(again);
     try { await room.refresh(); if (first) { first = false; render(); if (room.stage === "joining") $("#name").focus({ preventScroll: true }); if (!pretend) listen(); } }
     catch (err) {
-      if (err.status === 404) { if (line) line.close(); return gone("Either the link is cut short, or the poll has been deleted. That happens 30 days after it was last used."); }
+      if (err.status === 404) { if (line) line.close(); return gone("Either the link is cut short, or the poll has been deleted. That happens two weeks after it was last used."); }
       if (first) { text("question", "The poll did not open."); text("say", plainly(err) + " This page keeps trying."); }
     }
     again = setTimeout(look, pretend ? 400 : line && line.readyState === 1 ? 90000 : document.hidden ? 30000 : first ? 3000 : 8000);
