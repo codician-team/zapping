@@ -20,7 +20,7 @@ npm run e2e       # end-to-end tests against the local mint
 
 - `site/js/core.js` is shared by the wallet, the auditor and the mint. A change there changes the rules for all three; add a test in `tests/core.test.js`.
 - Mint changes go in `worker/index.js`; add an end-to-end check in `tests/mint.e2e.js`.
-- The whitepaper is `WHITEPAPER_IDEA.md`. Rebuild the PDF and the web page with `npm run build`.
+- The whitepaper is `WHITEPAPER_IDEA.md`. Rebuild the PDF and the web page with `npm run docs`.
 
 ## Pull requests
 

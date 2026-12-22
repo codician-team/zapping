@@ -1,0 +1,22 @@
+name: Daily audit
+
+# Replays the live mint's whole public history on GitHub's machines, checks
+# every zero-knowledge proof and recounts the supply. Fails if anything is off.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit zapp.ing
+        run: node cli/zapping.js audit
