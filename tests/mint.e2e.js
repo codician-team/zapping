@@ -59,6 +59,28 @@ console.log("start: supply", state0.supply, "leaves", state0.leaves);
 let r = await tx({ kind: "faucet", outputs: [outOf(note(1))] }, bits.faucet, {}, 0);
 if (r.ok) console.log("  (nonce 0 happened to be valid)"); else assert.equal(r.status, 400);
 
+
+// A made-up spend from a tree whose notes are all spent is refused for its
+// proof. It must not trip the turnstile, or anyone could freeze the mint.
+{
+  const now = await get("/api/state");
+  const d = [64, 32, 16, 8, 2].find((x) => now.trees[x].leaves === now.trees[x].spent);
+  if (!d) console.log("  (no tree is fully spent, so the junk spend was not tried)");
+  else {
+    const n = note(d);
+    r = await tx({ kind: "faucet", outputs: [outOf(n)] }, bits.faucet);
+    assert.ok(r.ok, r.error); n.index = r.outputs[0].index;
+    const burn = await proved("burn", [n], []);
+    r = await tx(burn.body, bits.burn, { proofs: burn.proofs });
+    assert.ok(r.ok, r.error);
+    const { root } = (await get("/api/state")).trees[d];
+    r = await tx({ kind: "swap", inputs: [{ d, nf: rand(), root }], outputs: [outOf(note(d))] }, bits.swap, { proofs: burn.proofs });
+    assert.equal(r.status, 403, r.error);
+    assert.equal((await get("/api/state")).frozen, false, "junk must not freeze the mint");
+    console.log("junk spend against a fully spent tree refused, mint not frozen");
+  }
+}
+
 // 2. Faucet: 21 = 16 + 4 + 1.
 const mine = [note(16), note(4), note(1)];
 r = await tx({ kind: "faucet", outputs: mine.map(outOf) }, bits.faucet);

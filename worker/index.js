@@ -561,18 +561,6 @@ export class Mint extends DurableObject {
       if (!inputs.length) throw new Refused(400, "A payout spends notes.");
     }
 
-    // ---- the turnstile: no tree may ever have more nullifiers than leaves
-    const adding = {};
-    for (const sp of spends) adding[sp.d] = (adding[sp.d] || 0) + 1;
-    for (const d of Object.keys(adding)) {
-      const t = this.trees[d];
-      if (t.spent + adding[d] > t.tree.count) {
-        this.sql.exec(`INSERT OR REPLACE INTO meta (k, v) VALUES ('frozen', ?)`, String(Date.now()));
-        this.frozen = true;
-        throw new Refused(503, "Turnstile: more spends than leaves in tree " + d + ". The mint is frozen.");
-      }
-    }
-
     // ---- the proofs, bound to this exact transaction
     const proofBytes = [];
     if (spends.length) {
@@ -586,6 +574,20 @@ export class Mint extends DurableObject {
         if (!ok) throw new Refused(403, "Proof " + (k + 1) + " does not verify.");
         proofBytes.push(bytes);
       });
+    }
+    // ---- the turnstile: no tree may ever have more nullifiers than leaves.
+    // It comes after the proofs, because only a proof that verifies shows
+    // that something is broken: checked earlier, anyone could freeze the mint
+    // with a made-up code and a junk proof.
+    const adding = {};
+    for (const sp of spends) adding[sp.d] = (adding[sp.d] || 0) + 1;
+    for (const d of Object.keys(adding)) {
+      const t = this.trees[d];
+      if (t.spent + adding[d] > t.tree.count) {
+        this.sql.exec(`INSERT OR REPLACE INTO meta (k, v) VALUES ('frozen', ?)`, String(Date.now()));
+        this.frozen = true;
+        throw new Refused(503, "Turnstile: more spends than leaves in tree " + d + ". The mint is frozen.");
+      }
     }
     return { spends, proofBytes, valueIn, valueOut };
   }
