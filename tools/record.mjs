@@ -105,7 +105,7 @@ async function main() {
 
     // Ayşe asks
     await host.go(BASE + "/");
-    await host.until("document.querySelector('#ask [name=q]')");
+    await host.until("(document.querySelector('#ask [type=submit]') || { disabled: true }).disabled === false"); // the page's code has arrived
     await pause(1200);
     await host.type("#ask [name=q]", QUESTION);
     await pause(500); await host.click("#ask [type=submit]");

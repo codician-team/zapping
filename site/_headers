@@ -41,3 +41,51 @@
 /llms-full.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600
+
+# Pages must arrive as written. Without no-transform, Cloudflare adds a script
+# of its own that measures visitors. The policy above blocks it anyway, but it
+# has no business here.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/poll/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/cash/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/heist/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/play/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/audit/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/paper/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/use-cases/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/widgets/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/app/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/legal/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/survey/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/pay/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/tip/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/gift/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

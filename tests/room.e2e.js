@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import http from "node:http";
+import https from "node:https";
 import { solveStamp, checkStamp, toB64, fromB64 } from "../site/js/core.js";
 import * as B from "../site/js/poll/ballot.js";
 import * as zk from "../site/zk/zk.js";
@@ -57,7 +58,7 @@ const upgrade = (id) => new Promise((ok, no) => {
 // Send a body that has no Content-Length and does not end, until an answer comes.
 const flood = (path) => new Promise((ok, no) => {
   let answer = null, sent = 0;
-  const req = http.request(base + path, { method: "POST", headers: me }, (res) => { answer = res.statusCode; res.resume(); req.destroy(); ok({ status: answer, sent }); });
+  const req = (base.startsWith("https:") ? https : http).request(base + path, { method: "POST", headers: me }, (res) => { answer = res.statusCode; res.resume(); req.destroy(); ok({ status: answer, sent }); });
   req.on("error", (err) => { if (!answer) no(err); });
   const more = () => { if (answer) return; if (sent > 2e7) return req.end(); sent += 16384; req.write("a".repeat(16384), () => setTimeout(more, 1)); };
   more();
