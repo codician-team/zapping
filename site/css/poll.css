@@ -111,6 +111,7 @@ body[data-stage="sent"] .choices, body[data-stage="gone"] .choices, body[data-st
 .plain li { padding: 18px 0; border-top: 1px solid var(--line-strong); display: grid; gap: 4px; }
 .plain li:last-child { border-bottom: 1px solid var(--line-strong); }
 .plain b { font: 600 1.14rem/1.25 var(--font); }
+.plain sup { font-size: 0.7em; line-height: 0; }
 .code { margin: 0; padding: clamp(16px, 2vw, 24px); background: var(--ink); color: #e9e7f2; border-radius: 6px; overflow-x: auto; font: 500 0.8rem/1.75 var(--code); }
 .code i { font-style: normal; color: #9f95cc; }
 

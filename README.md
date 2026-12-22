@@ -37,7 +37,23 @@ There is no account and nothing to install. Once a group has joined, it can answ
 
 **And later?** Where a vote rests on an elliptic curve, whoever breaks that curve one day may learn who cast it. These votes rest on SHA-256 alone. As far as we could find, this is the only poll you start from one link, with no account, wallet or blockchain, that the server cannot read and that has no curve in its votes. [The nearest neighbours](docs/POLLS.md#neighbours) are listed, with what they do better.
 
-It is for teams, clubs and Friday nights, not for elections. Small groups give people away, a shared link lets one person join twice (give each person their own link if that matters), and nobody outside the project has reviewed the code yet. [What it does not protect against](docs/POLLS.md#what-it-does-not-protect-against) is written down in full.
+It is for teams, clubs and Friday nights, not for elections.
+
+### Fair questions
+
+**Why not Google Forms or StrawPoll?** They are fine when nobody minds. But they hold the answers, and their privacy policies ([Google](https://policies.google.com/privacy), [StrawPoll](https://strawpoll.com/privacy/)) say they record network addresses too, so you have to trust them not to connect the two. Our server only gets sealed answers, and the key stays in your link.
+
+**Can people guess what I said?** In a small group, sometimes. If all three of you say no, everyone knows what you said. A result needs at least three votes, and half the group.
+
+**Can someone join twice?** With a shared link, yes, under a second name that the whole group sees. Or give each person their own link, which works once. Then the only one who could cheat is whoever made the links.
+
+**Could you log everything?** We could log when a sealed vote arrives and from which address, but not what it says. We keep no such log, and you cannot check that. Someone in your group who worked with us could match the two. If that worries you, [run your own copy](#run-it-yourself).
+
+**The page comes from your server. Why trust it?** For the result, you don't have to: the recount in the terminal checks every vote without our website, from code you can read first. It cannot show what the page did on your device. That is true of every website.
+
+**How strong is the proof?** A vote has about 104 bits of soundness under the usual conjecture for proofs of this kind, and about 59 bits proven, counting proof of work ([the calculation](prover/RESULTS.md)). The library below has 128 and about 100. Nobody outside the project has reviewed either.
+
+Everything it does not protect against is in [the protocol](docs/POLLS.md#what-it-does-not-protect-against).
 
 ## Prove you are on a list
 

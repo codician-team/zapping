@@ -234,13 +234,16 @@ When the poll ends, every device checks every proof and adds up the answers for 
 
 That is a zero-knowledge proof. It takes your browser about a second and uses one thing only, the hash function SHA-256. The same people can then answer more questions without joining again, and nothing in the votes links one to the next.
 
-##### What it cannot do.
+##### Fair questions.
 
-- **Hide you in a small crowd.** If all three of you say no, everyone knows what you said. A result needs at least three votes, and half the group.
-- **Know who is behind a name.** Anyone with a shared link can join, even twice. Check the names, or give each person their own link.
-- **Stop a server and a friend who work together.** We see when a sealed vote arrives and from where. Someone in the poll could open it. If you need protection from us, run your own copy.
-- **Prove that this page is honest.** You run the code our server sends, as on any website. The recount in the terminal checks the result without it.
-- **Run an election.** Nobody outside the project has reviewed the code yet. It is for teams, clubs and Friday nights.
+Short answers. The long ones, with everything it does not protect against, are in [the protocol](https://github.com/codician-team/zapping/blob/main/docs/POLLS.md#what-it-does-not-protect-against).
+
+- **Why not Google Forms or StrawPoll?** They are fine when nobody minds. But they hold the answers, and their privacy policies say they record network addresses too, so you have to trust them not to connect the two. Our server only gets sealed answers, and the key stays in your link.
+- **Can people guess what I said?** In a small group, sometimes. If all three of you say no, everyone knows what you said. A result needs at least three votes, and half the group.
+- **Can someone join twice?** With a shared link, yes, under a second name, so look at the list before you vote. Or give each person their own link, which works once. Then the only one who could cheat is whoever made the links.
+- **Could you log everything?** We could log when a sealed vote arrives and from which address, but not what it says. We keep no such log, and you cannot check that. Someone in your group who worked with us could match the two. If that worries you, run your own copy.
+- **The page comes from your server. Why trust it?** For the result, you don’t have to: the recount in the terminal checks every vote without this website. It cannot show what the page did on your device. That is true of every website.
+- **How strong is the proof?** Strong enough for teams, clubs and Friday nights, not for an election. Faking a vote should take about 2 104 tries. That rests on an assumption nearly all proofs of this kind make. Without it, about 2 59 is what mathematics guarantees. Nobody outside the project has reviewed the code yet.
 
 ##### Use the proof yourself.
 

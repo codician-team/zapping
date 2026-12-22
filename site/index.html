@@ -124,15 +124,19 @@ vote      542113d58a58cedfef5c…
 
   <div class="perf" aria-hidden="true"></div>
 
-  <section>
+  <section id="questions">
     <div class="grid2">
-      <h2 class="h2">What it <em>cannot</em> do.</h2>
+      <div class="stack">
+        <h2 class="h2">Fair <em>questions.</em></h2>
+        <div class="prose"><p>Short answers. The long ones, with everything it does not protect against, are in <a href="https://github.com/codician-team/zapping/blob/main/docs/POLLS.md#what-it-does-not-protect-against" target="_blank" rel="noopener">the protocol</a>.</p></div>
+      </div>
       <ul class="plain">
-        <li><b>Hide you in a small crowd.</b><span>If all three of you say no, everyone knows what you said. A result needs at least three votes, and half the group.</span></li>
-        <li><b>Know who is behind a name.</b><span>Anyone with a shared link can join, even twice. Check the names, or give each person their own link.</span></li>
-        <li><b>Stop a server and a friend who work together.</b><span>We see when a sealed vote arrives and from where. Someone in the poll could open it. If you need protection from us, run your own copy.</span></li>
-        <li><b>Prove that this page is honest.</b><span>You run the code our server sends, as on any website. The recount in the terminal checks the result without it.</span></li>
-        <li><b>Run an election.</b><span>Nobody outside the project has reviewed the code yet. It is for teams, clubs and Friday nights.</span></li>
+        <li><b>Why not Google Forms or StrawPoll?</b><span>They are fine when nobody minds. But they hold the answers, and their privacy policies say they record network addresses too, so you have to trust them not to connect the two. Our server only gets sealed answers, and the key stays in your link.</span></li>
+        <li><b>Can people guess what I said?</b><span>In a small group, sometimes. If all three of you say no, everyone knows what you said. A result needs at least three votes, and half the group.</span></li>
+        <li><b>Can someone join twice?</b><span>With a shared link, yes, under a second name, so look at the list before you vote. Or give each person their own link, which works once. Then the only one who could cheat is whoever made the links.</span></li>
+        <li><b>Could you log everything?</b><span>We could log when a sealed vote arrives and from which address, but not what it says. We keep no such log, and you cannot check that. Someone in your group who worked with us could match the two. If that worries you, run your own copy.</span></li>
+        <li><b>The page comes from your server. Why trust it?</b><span>For the result, you don’t have to: the recount in the terminal checks every vote without this website. It cannot show what the page did on your device. That is true of every website.</span></li>
+        <li><b>How strong is the proof?</b><span>Strong enough for teams, clubs and Friday nights, not for an election. Faking a vote should take about 2<sup>104</sup> tries. That rests on an assumption nearly all proofs of this kind make. Without it, about 2<sup>59</sup> is what mathematics guarantees. Nobody outside the project has reviewed the code yet.</span></li>
       </ul>
     </div>
   </section>
