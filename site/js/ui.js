@@ -182,7 +182,8 @@ function initMenu() {
   top.append(btn);
 }
 
-export function initChrome() {
+// `mint: false` is for pages that show nothing of the mint: no polling.
+export function initChrome({ mint = true } = {}) {
   // Show the last known count at once, so the menu has nothing to settle.
   try {
     const last = localStorage.getItem("zapping.last-count");
@@ -241,6 +242,7 @@ export function initChrome() {
       el.classList.add("run");
     });
   });
+  if (!mint) return;
   refresh();
-  setInterval(() => { if (!document.hidden) refresh(); }, 6000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 20000);
 }

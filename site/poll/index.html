@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You have a ballot · Zapping</title>
+<meta name="description" content="An anonymous poll. Everyone on the list gets one vote, everyone can count the result, and nobody can see who said what.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e9e7f2">
+<link rel="canonical" href="https://zapp.ing/poll/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Zapping, summarised for language models">
+<meta property="og:site_name" content="Zapping">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://zapp.ing/poll/">
+<meta property="og:title" content="You have a ballot · Zapping">
+<meta property="og:description" content="An anonymous poll. Everyone on the list gets one vote, everyone can count the result, and nobody can see who said what.">
+<meta property="og:image" content="https://zapp.ing/press/polls.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Everyone answers. Nobody knows who. A ring of sealed ballots around an engraved seal.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="You have a ballot · Zapping">
+<meta name="twitter:description" content="An anonymous poll. Everyone on the list gets one vote, everyone can count the result, and nobody can see who said what.">
+<meta name="twitter:image" content="https://zapp.ing/press/polls.png">
+<meta name="twitter:image:alt" content="Everyone answers. Nobody knows who. A ring of sealed ballots around an engraved seal.">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/icons/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zapping">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="/fonts/martian-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bodoni-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/zap.css">
+<link rel="stylesheet" href="/css/poll.css">
+</head>
+<body>
+<div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Zapping, home">Zapping<i></i></a>
+  <nav aria-label="Main">
+    <a href="/">Polls</a>
+    <a href="/#how">How it works</a>
+    <a href="/cash/">Cash</a>
+    <a href="/play/">Wallet</a>
+    <a href="/audit/">Audit</a>
+    <a href="/paper/">Whitepaper</a>
+    <a class="gh" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener" title="Source code on GitHub"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+  </nav>
+</header>
+
+<main>
+  <div class="band pollgrid">
+    <div class="stack">
+      <p class="serial" id="kicker">Anonymous poll</p>
+      <h1 class="h2" id="question" dir="auto">Opening the poll</h1>
+      <div id="status" role="status" tabindex="-1"><p id="lead"></p><p id="say"></p></div>
+      <p class="unseen" id="aloud" aria-live="polite"></p>
+      <form class="joinform" id="joinform" hidden>
+        <label class="serial" for="name">Your name, as the group knows you</label>
+        <input id="name" maxlength="24" autocomplete="given-name" dir="auto" required>
+        <button class="btn" type="submit">Join the poll</button>
+      </form>
+      <div class="choices" id="answers" role="radiogroup" aria-labelledby="question"></div>
+      <div class="row"><button class="btn" id="send" hidden>Send my answer</button></div>
+      <div class="hostbar panel lift" id="hostbar" hidden>
+        <p id="hostnote"></p>
+        <div class="row"><button class="btn" id="startvote">Close the list and start</button><button class="btn" id="remind" hidden>Copy a reminder</button><button class="btn ghost" id="endvote" hidden>End it now and count</button><button class="plus" id="cancel" hidden>Cancel this question</button></div>
+      </div>
+      <div class="sharebox panel" id="sharebox" hidden>
+        <p class="serial">The link for your group</p>
+        <input id="link" readonly aria-label="The poll's link">
+        <div class="row"><button class="btn ghost" id="copy">Copy the link</button><button class="btn ghost" id="sendlink" hidden>Share</button></div>
+        <details id="qr"><summary>Show a code to scan</summary><div class="qrbox" id="qrbox"></div></details>
+        <p class="formnote">Anyone with this link can join and read the result. We cannot: the part after the # never reaches us.</p>
+        <p class="formnote" id="alone" hidden>On your own? <a href="/poll/#practice">Try it with seven pretend friends.</a></p>
+      </div>
+      <div id="fresh" hidden><form class="askcard" id="freshform"></form></div>
+      <div class="stack" id="earlier" hidden><p class="serial">Polls on this device</p><div class="row" id="earlierlist"></div></div>
+    </div>
+    <div class="ringside">
+      <div class="ring" title="The rosette is drawn from the hash of the list. Everyone in this poll should see the same one."><canvas id="ring" role="img" aria-label="The people on the list and their sealed ballots"></canvas><div class="ring-core"><span class="numeral" id="corenum">0</span><span id="corewords"></span></div></div>
+      <ul id="people" aria-label="People on the list"></ul>
+    </div>
+  </div>
+
+  <section id="proofs" hidden>
+    <div class="proofsgrid">
+      <div class="stack">
+        <p class="serial">Counted on this device</p>
+        <h2 class="h2">Do not trust us. <em>Count.</em></h2>
+        <ul id="prooflist"></ul>
+        <div class="markbox" id="markbox" hidden><p class="serial">The code of this result</p><p class="mark-of" id="mark"></p><p>Everyone in the poll should see this same code. Compare them in your group chat: if someone has another, they were shown another result.</p></div>
+      </div>
+      <div class="stack" id="raw" hidden>
+        <p class="serial">What the server sees</p>
+        <p id="rawwords" aria-live="polite"></p>
+        <div class="panel lift tablewrap"><table class="rawtable"><thead><tr><th></th><th>One-time code</th><th>Sealed answer</th></tr></thead><tbody id="rawrows"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="after" hidden style="padding-top: 0;">
+    <div class="proofsgrid">
+      <div class="stack" id="cardside">
+        <canvas id="card" width="1200" height="630" role="img" aria-label="The result as a picture"></canvas>
+        <div class="row"><button class="btn ghost" id="savecard">Save the picture</button></div>
+      </div>
+      <div class="stack">
+        <div class="stack" id="next" hidden><h2 class="h2">Ask them <em>something else.</em></h2><p>The same people already hold ballots for the next question. Nobody has to join again.</p><form class="askcard" id="nextform"></form></div>
+        <div class="stack" id="own" hidden><h2 class="h2">Ask <em>your</em> group.</h2><p>No account and nothing to install. Send one link.</p><div class="row"><a class="btn" href="/">Make a poll</a><a class="btn ghost" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">See the code</a></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="row">
+    <p class="serial">Open-source software · MIT · offered as is · <a href="/legal/">no warranty</a></p>
+    <p class="serial"><a href="/">Polls</a> · <a href="/cash/">Cash</a> · <a href="/use-cases/">Use cases</a> · <a href="/paper/">Whitepaper</a> · <a href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">GitHub</a></p>
+  </div>
+</footer>
+
+<script type="module">
+import { start } from "/js/poll/page.js";
+start();
+</script>
+</body>
+</html>

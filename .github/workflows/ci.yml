@@ -32,5 +32,7 @@ jobs:
           curl -sf http://127.0.0.1:8787/api/state > /dev/null || (cat mint.log; exit 1)
       - name: End-to-end test of the mint
         run: npm run e2e -- http://127.0.0.1:8787
+      - name: End-to-end test of anonymous polls
+        run: node tests/room.e2e.js http://127.0.0.1:8787
       - name: Check that the configuration builds for deployment
         run: npx wrangler deploy --dry-run

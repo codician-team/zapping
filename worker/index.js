@@ -27,10 +27,9 @@ import {
   Tree, DENOMINATIONS, is32, checkStamp, seal, ZERO32,
   canonical, conditionHash, satisfied, sha256, hex, utf8, txDigest, fromB64,
 } from "../site/js/core.js";
-// The spend-proof verifier (prover/zap-spend-worker), compiled once per isolate.
-import zkModule from "./zk/zk_bg.wasm";
-import { initSync as zkInit, verify as zkVerify } from "./zk/zk.js";
-zkInit({ module: zkModule });
+import { json, fail, Refused, readBody, zkVerify } from "./common.js";
+import { Room, toRoom } from "./room.js";
+export { Room }; // anonymous polls: worker/room.js
 
 const EPOCH = "mutinynet-1";
 const SUPPLY_CAP = 2 ** 24; // most sats that may be outstanding
@@ -52,13 +51,6 @@ const MAX_BODY = 32768;
 const MAX_PROOFS = 4;
 const MAX_PROOF_BYTES = 200000;
 const MAX_TX_BODY = MAX_BODY + MAX_PROOFS * Math.ceil((MAX_PROOF_BYTES * 4) / 3) + 1024;
-
-const json = (data, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-  });
-const fail = (status, error) => json({ ok: false, error }, status);
 
 // Ask the Lightning node. It listens on 127.0.0.1:3010 on our server and is
 // reached only through the private VPC binding, with a bearer token.
@@ -99,6 +91,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/ln" && request.method === "GET") return lnStatus(env);
+    if (url.pathname === "/api/room" || url.pathname.startsWith("/api/room/")) return toRoom(request, env);
     if (url.pathname.startsWith("/api/")) {
       const stub = env.MINT.get(env.MINT.idFromName(EPOCH));
       return stub.fetch(request);
@@ -106,10 +99,6 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
-
-class Refused extends Error {
-  constructor(status, message) { super(message); this.status = status; }
-}
 
 export class Mint extends DurableObject {
   constructor(ctx, env) {
@@ -396,8 +385,7 @@ export class Mint extends DurableObject {
   // stamp. The stamp covers the body; the proofs are bound to the body by
   // the transaction digest instead.
   async readEnvelope(request, kinds, maxBody = MAX_BODY) {
-    const raw = await request.text();
-    if (raw.length > maxBody) throw new Refused(413, "Request too large.");
+    const raw = await readBody(request, maxBody);
     let envelope;
     try { envelope = JSON.parse(raw); } catch { throw new Refused(400, "The request is not JSON."); }
     const bodyText = envelope && envelope.body;
