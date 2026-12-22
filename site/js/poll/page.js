@@ -20,7 +20,7 @@ export async function start() {
   if (hash === "practice") return practice();
   if (!hash) return blank();
   let link;
-  try { link = B.readLink(hash); } catch { return gone("This link is cut short. Ask for it again."); }
+  try { link = B.readLink(hash); } catch (err) { return gone(err instanceof TypeError ? "The site was being updated just now. Load this page again; your link is fine." : "This link is cut short. Ask for it again."); }
   open(new Room(link.secret, { invitation: link.invitation }), { name: link.name });
 }
 

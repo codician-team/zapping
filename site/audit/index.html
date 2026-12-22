@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://zapp.ing/audit/">
 <meta property="og:title" content="Audit the Zapping mint · replay every transaction yourself">
 <meta property="og:description" content="Your browser downloads every transaction the Zapping mint has accepted, verifies each zero-knowledge spend proof, rebuilds the Merkle roots and recounts the supply.">
-<meta property="og:image" content="https://zapp.ing/press/banner.png?v=2">
+<meta property="og:image" content="https://zapp.ing/press/banner.png?v=3">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -23,7 +23,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Audit the Zapping mint · replay every transaction yourself">
 <meta name="twitter:description" content="Your browser downloads every transaction the Zapping mint has accepted, verifies each zero-knowledge spend proof, rebuilds the Merkle roots and recounts the supply.">
-<meta name="twitter:image" content="https://zapp.ing/press/banner.png?v=2">
+<meta name="twitter:image" content="https://zapp.ing/press/banner.png?v=3">
 <meta name="twitter:image:alt" content="Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, even if today's cryptography breaks. An iridescent engraved seal on dark violet.">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://zapp.ing/audit/#webpage", "url": "https://zapp.ing/audit/", "name": "Audit the Zapping mint · replay every transaction yourself", "description": "Your browser downloads every transaction the Zapping mint has accepted, verifies each zero-knowledge spend proof, rebuilds the Merkle roots and recounts the supply.", "inLanguage": "en-GB", "isPartOf": {"@type": "WebSite", "@id": "https://zapp.ing/#site", "name": "Zapping", "url": "https://zapp.ing/"}, "publisher": {"@type": "Organization", "@id": "https://zapp.ing/#org", "name": "The Zapping project", "url": "https://zapp.ing/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Zapping", "item": "https://zapp.ing/"}, {"@type": "ListItem", "position": 2, "name": "Audit", "item": "https://zapp.ing/audit/"}]}]}</script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -36,9 +36,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zapping">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preload" href="/fonts/martian-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/newsreader-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/bodoni-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/zap.css">
 </head>
 <body>
@@ -66,7 +64,7 @@
       <p class="lede">This page downloads every transaction the mint has ever accepted and replays all of them in your browser. Then it compares what it finds with what the mint claims.</p>
       <div class="row"><button class="btn" id="run">Run the audit</button><a class="btn ghost" href="/api/log">See the raw log</a></div>
       <p class="verdict" id="verdict" aria-live="polite"></p>
-      <p class="muted hash" id="detail" style="max-width: 64ch; font-size: 0.8rem; line-height: 1.6;"></p>
+      <p class="muted" id="detail" style="max-width: 60ch; font-size: 0.94rem; overflow-wrap: anywhere;"></p>
     </div>
     <div class="stack">
       <div class="sealbox medallion" style="width: min(100%, 560px);" title="Engraved from the mint's seal hash. The dial has one sector per note size, one reed per note sealed in it; spent notes in red.">

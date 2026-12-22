@@ -200,7 +200,7 @@ export class Web {
     }
     if (!this.label) return;
     const size = Math.max(7 * dpr, h * 0.03), r = h * 0.925;
-    ctx.font = "500 " + size + 'px "Martian Mono", monospace'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(" + LIGHT + ",0.72)";
+    ctx.font = "500 " + size + 'px "Geist Mono", monospace'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(" + LIGHT + ",0.72)";
     const step = (size * 0.84) / r, room = Math.floor(TAU / step);
     const text = (this.label + " · ").repeat(Math.max(1, Math.ceil(room / (this.label.length + 3)))).slice(0, room);
     for (let i = 0; i < text.length; i++) {

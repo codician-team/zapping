@@ -81,7 +81,7 @@ export class Medallion {
     this.numerals = new Map();
     this.visible = true; this.last = 0; this.size = 0;
     this.fonts = document.fonts
-      ? Promise.all([document.fonts.load('italic 500 40px "Bodoni Moda"'), document.fonts.load('500 20px "Martian Mono"'), document.fonts.load('italic 400 20px "Newsreader"')]).catch(() => {})
+      ? Promise.all([document.fonts.load('700 40px "Figtree"'), document.fonts.load('500 20px "Geist Mono"')]).catch(() => {})
       : Promise.resolve();
     this.fonts.then(() => { this.numerals.clear(); this.layers && this.rebuild(true); });
 
@@ -201,7 +201,7 @@ export class Medallion {
       const [c, x] = sheet(S); L.micro = c;
       const st = this.state;
       const text = ("mint seal " + st.seal + " · epoch " + st.epoch + " · notes " + st.leaves + " · spent " + st.spent + " · supply " + st.supply + " · ").toUpperCase();
-      x.font = "500 " + (0.0172 * S).toFixed(1) + 'px "Martian Mono", ui-monospace, monospace';
+      x.font = "500 " + (0.0172 * S).toFixed(1) + 'px "Geist Mono", ui-monospace, monospace';
       x.fillStyle = "rgba(" + SOFT + ",0.95)"; x.textAlign = "center"; x.textBaseline = "middle";
       const r = 0.876 * h, w = x.measureText("0").width * 1.08, n = Math.floor((TAU * r) / w);
       for (let i = 0; i < n; i++) {
@@ -245,7 +245,7 @@ export class Medallion {
       // small paper ground so the reeds and the microprint never cross it
       x.save(); x.translate(Math.cos(mid) * 0.926 * h, Math.sin(mid) * 0.926 * h);
       x.fillStyle = "rgb(" + LIFT + ")"; x.beginPath(); x.arc(0, 0, ground, 0, TAU); x.fill();
-      x.font = "italic 600 " + fs.toFixed(1) + 'px "Bodoni Moda", Didot, serif';
+      x.font = "700 " + (fs * 0.86).toFixed(1) + 'px "Figtree", sans-serif';
       x.fillStyle = status === "bad" ? "rgb(" + ROSE + ")" : status === "ok" ? "rgb(" + TEAL + ")" : "rgb(" + INK + ")";
       x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(label(den), 0, 0.004 * h);
       x.restore();
@@ -267,9 +267,9 @@ export class Medallion {
     c.width = w; c.height = hh;
     const x = c.getContext("2d");
     let fs = 0.078 * S;
-    x.font = "italic 500 " + fs + 'px "Bodoni Moda", Didot, serif';
+    x.font = "750 " + fs + 'px "Figtree", sans-serif';
     const tw = x.measureText(text).width;
-    if (tw > w * 0.92) { fs *= (w * 0.92) / tw; x.font = "italic 500 " + fs + 'px "Bodoni Moda", Didot, serif'; }
+    if (tw > w * 0.92) { fs *= (w * 0.92) / tw; x.font = "750 " + fs + 'px "Figtree", sans-serif'; }
     x.textAlign = "center"; x.textBaseline = "alphabetic";
     x.fillStyle = "#000"; x.fillText(text, w / 2, hh * 0.78);
     x.globalCompositeOperation = "source-in";
@@ -370,17 +370,17 @@ export class Medallion {
       ctx.beginPath(); ctx.arc(Math.cos(a) * 0.252 * h, Math.sin(a) * 0.252 * h, 0.0042 * h, 0, TAU); ctx.fill();
     }
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = "600 " + (0.0168 * S).toFixed(1) + 'px "Martian Mono", ui-monospace, monospace';
+    ctx.font = "650 " + (0.0205 * S).toFixed(1) + 'px "Figtree", sans-serif';
     ctx.fillStyle = "rgb(" + SOFT + ")";
-    spaced(ctx, "MINT'S SEAL", 0, -0.135 * h, 0.14);
+    spaced(ctx, "Mint's seal", 0, -0.135 * h, 0);
     if (this.shown !== null && this.shown !== undefined) {
       const img = this.numeral(fmt(this.shown));
       ctx.drawImage(img, -img.width / 2, 0.035 * h - img.height * 0.78);
     }
-    ctx.font = "italic 400 " + (0.03 * S).toFixed(1) + 'px "Newsreader", Georgia, serif';
+    ctx.font = "500 " + (0.026 * S).toFixed(1) + 'px "Figtree", sans-serif';
     ctx.fillStyle = this.caption.startsWith("out") ? "rgb(" + ROSE + ")" : this.caption.startsWith("in reg") ? "rgb(" + TEAL + ")" : "rgb(" + INK + ")";
     ctx.fillText(this.caption, 0, 0.088 * h);
-    ctx.font = "500 " + (0.0135 * S).toFixed(1) + 'px "Martian Mono", ui-monospace, monospace';
+    ctx.font = "500 " + (0.0135 * S).toFixed(1) + 'px "Geist Mono", ui-monospace, monospace';
     ctx.fillStyle = "rgba(" + SOFT + ",0.9)";
     if (this.state) spaced(ctx, this.state.seal.slice(0, 6) + "…" + this.state.seal.slice(-4), 0, 0.148 * h, 0.08);
     ctx.restore();

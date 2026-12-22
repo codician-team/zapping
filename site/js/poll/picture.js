@@ -4,7 +4,7 @@ import { INKS } from "./ring.js";
 import { hidesWords } from "./ballot.js";
 
 export async function picture(canvas, { question, options, tally, votes, people, seal, mark }) {
-  if (document.fonts) await Promise.all(['500 60px "Bodoni Moda"', 'italic 400 28px "Newsreader"', '600 20px "Martian Mono"'].map((f) => document.fonts.load(f))).catch(() => {});
+  if (document.fonts) await Promise.all(['700 60px "Figtree"', '500 20px "Geist Mono"'].map((f) => document.fonts.load(f))).catch(() => {});
   const W = 1200, H = 630, x = canvas.getContext("2d");
   canvas.width = W; canvas.height = H;
   x.fillStyle = "#e9e7f2"; x.fillRect(0, 0, W, H);
@@ -28,9 +28,9 @@ export async function picture(canvas, { question, options, tally, votes, people,
 
   // the question, in the largest size that fits two lines
   x.fillStyle = "#1b1340"; x.textBaseline = "alphabetic";
-  let size = 66, lines;
+  let size = 62, lines;
   for (;; size -= 4) {
-    x.font = "500 " + size + 'px "Bodoni Moda", serif'; lines = [""];
+    x.font = "750 " + size + 'px "Figtree", sans-serif'; lines = [""];
     for (const w of question.split(" ")) { const next = (lines[lines.length - 1] + " " + w).trim(); if (x.measureText(next).width > 800 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = next; }
     if (lines.length <= 2 || size <= 34) break;
   }
@@ -40,10 +40,10 @@ export async function picture(canvas, { question, options, tally, votes, people,
     const y = top + i * step, h = step * 0.76, w = votes ? (tally[i] / votes) * 700 : 0;
     x.fillStyle = "rgba(27,19,64,0.07)"; x.fillRect(72, y, 700, h);
     x.fillStyle = INKS[i % INKS.length]; x.globalAlpha = 0.24; x.fillRect(72, y, w, h); x.globalAlpha = 1; x.fillRect(72, y, 6, h);
-    x.fillStyle = "#1b1340"; x.font = (tally[i] === best ? "600 " : "400 ") + Math.min(30, h * 0.56) + 'px "Newsreader", serif'; x.fillText(o, 96, y + h * 0.67);
-    x.textAlign = "right"; x.font = "600 " + Math.min(26, h * 0.48) + 'px "Martian Mono", monospace'; x.fillText(String(tally[i]), 754, y + h * 0.67); x.textAlign = "left";
+    x.fillStyle = "#1b1340"; x.font = (tally[i] === best ? "700 " : "450 ") + Math.min(28, h * 0.52) + 'px "Figtree", sans-serif'; x.fillText(o, 96, y + h * 0.67);
+    x.textAlign = "right"; x.font = "700 " + Math.min(28, h * 0.52) + 'px "Figtree", sans-serif'; x.fillText(String(tally[i]), 754, y + h * 0.67); x.textAlign = "left";
   });
-  x.fillStyle = "#564c85"; x.font = 'italic 400 27px "Newsreader", serif'; x.fillText(votes + " of " + people + " voted. " + hidesWords(tally, votes), 72, 574);
-  if (mark) { x.font = '500 15px "Martian Mono", monospace'; x.fillText("RESULT CODE  " + mark, 72, 602); }
-  x.fillStyle = "#1b1340"; x.font = '600 18px "Martian Mono", monospace'; x.fillStyle = "#e9e7f2"; x.fillRect(1026, 562, 146, 36); x.fillStyle = "#1b1340"; x.textAlign = "right"; x.fillText("zapp.ing", 1156, 586); x.textAlign = "left";
+  x.fillStyle = "#564c85"; x.font = '500 25px "Figtree", sans-serif'; x.fillText(votes + " of " + people + " voted. " + hidesWords(tally, votes), 72, 574);
+  if (mark) { x.font = '500 16px "Geist Mono", monospace'; x.fillText("Result code  " + mark, 72, 602); }
+  x.fillStyle = "#1b1340"; x.font = '750 24px "Figtree", sans-serif'; x.fillStyle = "#e9e7f2"; x.fillRect(1026, 562, 146, 36); x.fillStyle = "#1b1340"; x.textAlign = "right"; x.fillText("zapp.ing", 1156, 586); x.textAlign = "left";
 }

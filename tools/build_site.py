@@ -36,7 +36,7 @@ PAGES = [
 SITE = "https://zapp.ing"
 # The ?v= makes link previews fetch the image again; raise it whenever the
 # banner changes (and in the hand-written pages' og:image and twitter:image).
-BANNER = SITE + "/press/banner.png?v=2"
+BANNER = SITE + "/press/banner.png?v=3"
 BANNER_ALT = ("Zapping: cash with no key to steal. Private Bitcoin cash that nobody can counterfeit, "
               "even if today's cryptography breaks. An iridescent engraved seal on dark violet.")
 ORG = {"@type": "Organization", "@id": SITE + "/#org", "name": "The Zapping project", "url": SITE + "/"}
@@ -66,9 +66,7 @@ TEMPLATE = """<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zapping">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preload" href="/fonts/martian-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/newsreader-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/bodoni-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/zap.css">
 </head>
 <body>

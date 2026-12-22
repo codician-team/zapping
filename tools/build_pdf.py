@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import sys
+import base64
 import tempfile
 
 BROWSERS = [
@@ -27,39 +28,55 @@ BROWSERS = [
     "/usr/bin/chromium-browser",
 ]
 
+FONTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site", "fonts")
+
+
+def font_faces():
+    """The site's own typefaces, put into the page itself."""
+    faces = [("Figtree", "normal", "figtree-latin-ext"), ("Figtree", "normal", "figtree-latin"),
+             ("Figtree", "italic", "figtree-italic-latin"), ("Geist Mono", "normal", "geist-mono-latin")]
+    out = []
+    for family, style, name in faces:
+        with open(os.path.join(FONTS, name + ".woff2"), "rb") as f:
+            data = base64.b64encode(f.read()).decode()
+        only = " unicode-range: U+0100-02FF, U+1E00-1EFF;" if name.endswith("-ext") else ""
+        out.append('@font-face { font-family: "%s"; font-style: %s; font-weight: 100 900; src: url(data:font/woff2;base64,%s) format("woff2");%s }' % (family, style, data, only))
+    return "\n".join(out)
+
+
 CSS = r"""
 @page {
   size: A4;
   margin: 24mm 22mm 24mm 22mm;
-  @bottom-left  { content: "__FOOTER__"; font: 8pt "Helvetica Neue", Helvetica, Arial, sans-serif; color: #666; }
-  @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "Helvetica Neue", Helvetica, Arial, sans-serif; color: #666; }
+  @bottom-left  { content: "__FOOTER__"; font: 8pt "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif; color: #666; }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif; color: #666; }
 }
 @page :first { @bottom-left { content: ""; } }
 html { font-size: 10.4pt; }
 body {
-  font-family: Charter, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  font-family: "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif;
   line-height: 1.46; color: #111; margin: 0;
   hyphens: auto; -webkit-hyphens: auto;
 }
 h1.title {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 22pt; line-height: 1.18; font-weight: 700; letter-spacing: -0.2pt;
   margin: 8mm 0 3mm 0; text-align: left; hyphens: none;
 }
-p.byline { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5pt; color: #333; margin: 0 0 4mm 0; }
+p.byline { font-family: "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5pt; color: #333; margin: 0 0 4mm 0; }
 p.status {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9pt; color: #333;
+  font-family: "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9pt; color: #333;
   border-top: 0.6pt solid #111; border-bottom: 0.6pt solid #111; padding: 2.2mm 0; margin: 0 0 7mm 0;
   hyphens: none;
 }
 p.status strong { font-weight: 500; }
 h2 {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 13pt; font-weight: 700; margin: 7.5mm 0 2.4mm 0; line-height: 1.25;
   break-after: avoid; hyphens: none;
 }
 h3 {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 10.8pt; font-weight: 700; margin: 5.5mm 0 1.8mm 0;
   break-after: avoid; hyphens: none;
 }
@@ -71,11 +88,11 @@ li { margin: 0 0 1.3mm 0; text-align: justify; }
 li::marker { color: #444; }
 a { color: #1a3f7a; text-decoration: none; }
 code {
-  font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 0.86em;
+  font-family: "Geist Mono", Menlo, "SF Mono", Consolas, monospace; font-size: 0.86em;
   background: #f3f3f1; padding: 0 1.2pt; border-radius: 1.5pt; hyphens: none;
 }
 pre {
-  font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 8.8pt; line-height: 1.5;
+  font-family: "Geist Mono", Menlo, "SF Mono", Consolas, monospace; font-size: 8.8pt; line-height: 1.5;
   background: #f6f6f4; border-left: 2pt solid #bbb; padding: 2.4mm 3.5mm; margin: 1mm 0 3.2mm 0;
   white-space: pre-wrap; break-inside: avoid; hyphens: none;
 }
@@ -86,7 +103,7 @@ blockquote {
 blockquote p { margin-bottom: 1mm; font-style: italic; }
 table {
   border-collapse: collapse; width: 100%; margin: 1.5mm 0 4mm 0;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8.4pt; line-height: 1.36;
+  font-family: "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8.4pt; line-height: 1.36;
   hyphens: manual;
 }
 thead { display: table-header-group; }
@@ -259,7 +276,7 @@ def main():
         "<title>%s</title>"
         '<meta name="author" content="The Zapping project">'
         "<style>%s</style></head><body>%s</body></html>"
-    ) % (html.escape(title), CSS.replace("__FOOTER__", title.replace("\\", "").replace('"', "'")), body)
+    ) % (html.escape(title), font_faces() + CSS.replace("__FOOTER__", title.replace("\\", "").replace('"', "'")), body)
     browser = next((b for b in BROWSERS if os.path.exists(b)), None)
     if not browser:
         sys.exit("No Chromium-based browser found; edit BROWSERS in this script.")

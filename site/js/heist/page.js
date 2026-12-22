@@ -340,15 +340,15 @@ export function start() {
     const thread = x.createLinearGradient(0, 0, 0, H); for (let i = 0; i <= 8; i++) thread.addColorStop(i / 8, "rgb(" + foil(i / 8) + ")");
     x.fillStyle = thread; x.fillRect(0, 0, 22, H);
     x.save(); x.translate(890, 315); drawStamp(x, 300, loot.hash); x.restore();
-    x.textAlign = "center"; x.fillStyle = "#f0eefa"; x.font = "700 " + Math.min(30, 360 / loot.k.length) + 'px "Martian Mono", monospace'; x.fillText(loot.k, 890, 322);
-    x.fillStyle = "rgba(181,171,221,1)"; x.font = '500 12px "Martian Mono", monospace'; x.fillText("THE KEY", 890, 292); x.fillText(loot.bits + " BITS", 890, 350);
-    x.textAlign = "left"; x.fillStyle = "#b5abdd"; x.font = '500 17px "Martian Mono", monospace'; x.fillText("ROB A MINT · TOY KEY, REAL MATHEMATICS", 78, 92);
-    x.fillStyle = "#f5f4fb"; x.font = '500 88px "Bodoni Moda", serif'; x.fillText("I robbed", 74, 206); x.fillText("a mint in", 74, 292);
+    x.textAlign = "center"; x.fillStyle = "#f0eefa"; x.font = "700 " + Math.min(30, 360 / loot.k.length) + 'px "Geist Mono", monospace'; x.fillText(loot.k, 890, 322);
+    x.fillStyle = "rgba(181,171,221,1)"; x.font = '600 14px "Figtree", sans-serif'; x.fillText("The key", 890, 292); x.fillText(loot.bits + " bits", 890, 350);
+    x.textAlign = "left"; x.fillStyle = "#b5abdd"; x.font = '600 19px "Figtree", sans-serif'; x.fillText("Rob a mint · toy key, real mathematics", 78, 92);
+    x.fillStyle = "#f5f4fb"; x.font = '750 82px "Figtree", sans-serif'; x.fillText("I robbed", 74, 206); x.fillText("a mint in", 74, 292);
     const ink = x.createLinearGradient(74, 0, 540, 0); [["#ff9cc8", 0], ["#ffcf7a", 0.35], ["#7debc6", 0.7], ["#b4a4ff", 1]].forEach(([col, at]) => ink.addColorStop(at, col));
-    x.fillStyle = ink; x.font = 'italic 600 88px "Bodoni Moda", serif'; x.fillText(timeWords(), 74, 378);
-    x.fillStyle = "rgba(240,238,250,0.88)"; x.font = '400 27px "Newsreader", serif';
+    x.fillStyle = ink; x.font = '750 82px "Figtree", sans-serif'; x.fillText(timeWords(), 74, 378);
+    x.fillStyle = "rgba(240,238,250,0.88)"; x.font = '400 25px "Figtree", sans-serif';
     x.fillText("My browser cracked its key and printed", 78, 446); x.fillText(plainMoney(loot.printed || 0) + ". Then I tried the mint", 78, 482); x.fillText("with no key. Nothing to steal.", 78, 518);
-    x.fillStyle = "#f5f4fb"; x.font = '600 22px "Martian Mono", monospace'; x.fillText("zapp.ing/heist", 78, 578);
+    x.fillStyle = "#f5f4fb"; x.font = '700 23px "Figtree", sans-serif'; x.fillText("zapp.ing/heist", 78, 578);
   }
   const timeWords = () => (loot.ms < 60000 ? (loot.ms / 1000).toFixed(loot.ms < 10000 ? 1 : 0) + " seconds" : Math.round(loot.ms / 60000) + " minutes");
   const picture = () => new Promise((r) => $("#card").toBlob(r, "image/png"));

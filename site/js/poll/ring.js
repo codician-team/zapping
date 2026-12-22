@@ -137,7 +137,7 @@ export class Ring {
     ctx.textBaseline = "middle";
     for (let i = 0; i < n; i++) {
       const a = this.angle(i, n), x = Math.cos(a), y = Math.sin(a);
-      ctx.font = (i === this.me ? "italic 650 " : "500 ") + size + 'px "Newsreader", Georgia, serif';
+      ctx.font = (i === this.me ? "750 " : "500 ") + size * 0.94 + 'px "Figtree", sans-serif';
       ctx.fillStyle = i === this.me ? INK : "rgba(" + SOFT + "," + (1 - 0.12 * this.mixed) + ")";
       ctx.textAlign = Math.abs(x) < 0.25 ? "center" : x > 0 ? "left" : "right";
       const room = Math.abs(x) < 0.25 ? h * 0.8 : h * (1 - 0.72 * Math.abs(x)) - 4 * dpr;
