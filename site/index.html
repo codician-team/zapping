@@ -144,19 +144,19 @@ vote      542113d58a58cedfef5c…
       <div class="stack">
         <h2 class="h2">Use the proof <em>yourself.</em></h2>
         <div class="prose">
-          <p>The part underneath is small and general: prove that you are on a list without saying which entry is yours. Feedback, sign-ups, invitations, one vote per member.</p>
+          <p>The idea underneath is a small library. One identity proves that it is on a list without saying which entry it is, in as many apps as you like, and nothing connects them. For feedback, sign-ups, invitations, one vote per member.</p>
           <p>There is no trusted setup, no elliptic curve and nothing to pay. It is MIT-licensed.</p>
         </div>
-        <div class="row"><a class="btn" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">See it on GitHub</a><a class="btn ghost" href="https://github.com/codician-team/zapping/blob/main/docs/POLLS.md" target="_blank" rel="noopener">Read the protocol</a></div>
+        <div class="row"><a class="btn" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">See it on GitHub</a><a class="btn ghost" href="https://github.com/codician-team/zapping/blob/main/lib/README.md" target="_blank" rel="noopener">Read the guide</a></div>
       </div>
       <div class="stack">
-        <pre class="code"><code>import { entry, prove, verify } from "zapping";
+        <pre class="code"><code>import { identity, prove, verify } from "zapping";
 
-const me = entry("lunch");   <i>// secret</i>
+const me = identity();       <i>// one for everything</i>
 list.push(me.commitment);    <i>// public</i>
 
-const { code, proof } = prove({
-  list, entry: me, scope: "lunch", message: "pizza" });
+const { code, proof } = prove({ list,
+  identity: me, scope: "lunch", message: "pizza" });
 
 verify({ list, scope: "lunch",
   message: "pizza", code, proof });  <i>// true</i></code></pre>

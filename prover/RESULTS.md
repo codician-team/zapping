@@ -43,10 +43,12 @@ prints every term):
 |---|---|---|
 | **Conjectured** (random-words regime, ePrint 2025/2010) | **104.1** | FRI commit phase 104.1; FRI queries 104.5; batching 105.9; DEEP-ALI 107.8; ALI 114.5; hash collisions 128 |
 | Legacy ethSTARK (queries × log_blowup + PoW) | 105.9 | batching 105.9; queries 106.0 |
-| Proven (best of unique- and list-decoding) | 61.0 | FRI low-degree test |
+| Proven, refereed bound (Ben-Sasson, Carmon, Ishai, Kopparty, Saraf, J. ACM 2023, ePrint 2020/654; computed as in [the last section](#security-step-by-step)) | 59.2 | FRI low-degree test |
+| Proven, 2026 preprint (Dao, Kominers, Thaler, ePrint 2026/2056; what `p3-security` computes) | 61.0 | FRI low-degree test |
 
 The target of at least 100 bits of conjectured security is met. The proven bound is much
-lower, as it is for every FRI-based system at these parameters.
+lower, as it is for every FRI-based system at these parameters. All figures count the proof of
+work; without it the refereed one is 44.3 bits.
 
 ## Measurements
 
@@ -158,3 +160,107 @@ cd .. && node prover/check.mjs --bench 10                       # WebAssembly ch
 * **Serving.** `site/zk/zk_bg.wasm` must be served as `application/wasm` for streaming
   compilation (Cloudflare static assets do this). `site/sw.js` fetches network-first; add the
   `/zk/` files to its `SHELL` list if proving should work offline.
+
+## The member statement
+
+Measured on 22 December 2026 on the same machine. It has the shape of a spend (4,096 rows, 493
+columns, 745 constraints) and its parameters, with three exceptions: the challenge field is the
+extension of degree 5 (about 154.5 bits), there are 64 queries, and there are 5 random codewords.
+
+| 30 runs, median (WebAssembly: 15) | Native, 1 thread | WebAssembly in Node 26 |
+|---|---|---|
+| Proving | 245 ms | 1,050 ms (first call 1,186 ms) |
+| Verifying | 2.0 ms | 3.8 ms |
+| Proof size | 295.7 KB (293.0 to 298.1) | 295.4 KB (292.2 to 297.8) |
+| Peak memory while proving | not measured | 177.6 MB of WebAssembly memory; the whole Node process, 263 MB |
+| Memory for verifying only | not measured | 2.8 MB of WebAssembly memory |
+
+WebAssembly memory never shrinks, so 177.6 MB is the peak, and it stays the same over 16 proofs. It
+is given back when the page or the Web Worker that proved is closed. A spend needs 172 MB in the
+same setting. In Chrome 159, two proofs in a worker, started from nothing, took 2.3 s. Phones were
+not measured. `lib/zk/zk_bg.wasm` is 682,574 bytes, 234,229 gzipped.
+
+### Security, step by step
+
+| | Counting the proof of work | Without it |
+|---|---|---|
+| **Proven, refereed bound** | **100.5 bits** (m = 4) | 89.2 bits (m = 7) |
+| Proven, 2026 preprint | 111.3 bits (m = 68) | 95.9 bits (m = 584) |
+| Conjectured | 128 bits | 128 bits |
+
+A proof contains 16 bits of proof of work before the queries are drawn and 8 bits before the
+batching challenge. The figures in the first column count both.
+
+Notation: `|F|` is the size of the challenge field, `log2 |F| = 5 · log2(2^31 − 2^27 + 1) = 154.53`;
+`k = 2^13` is the height of the masked trace, `n = 2^16` the FRI domain, `rho = k/n = 1/8`; 1,086
+openings are batched with the powers of one challenge; two folding rounds, each by 16; `m` is a
+free parameter of the argument, and the best one counts. `tests/security.rs` computes every number.
+
+**Refereed bound.** E. Ben-Sasson, D. Carmon, Y. Ishai, S. Kopparty and S. Saraf, "Proximity Gaps for
+Reed-Solomon Codes", J. ACM 70(5), 2023 (ePrint 2020/654). For one line on a domain of size `n` it
+allows `E(n) = (m + 1/2)^7 n^2 / (3 rho^1.5)` exceptional challenges (Theorem 5.1), for a curve of degree `l`
+`l` times as many (Theorem 6.2). With `m = 4`: `log2 E(2^16) = 15.19 + 32 − 1.58 + 4.5 = 50.10`.
+
+| Term | Formula | Bits | Without proof of work, m = 4 | Without, m = 7 |
+|---|---|---|---|---|
+| Queries (Theorem 8.3) | `16 + 64 · log2( sqrt(8) / (1 + 1/(2m)) ) = 16 + 64 · 1.33008` | 101.12 | 85.12 | 89.63 |
+| Batching (Theorem 6.2) | `154.53 − log2(1085) − log2 E(2^16) + 8` | 102.35 | 94.35 | **89.19** |
+| Commit phase: each folding round (Theorem 7.2), charged on the first domain | `154.53 − log2(15) − log2 E(2^16)` | **100.52** | 100.52 | 95.36 |
+| The same, charged on the domain it folds to, as in the paper's Lemma 8.2 | `154.53 − log2(15) − log2 E(2^12)`; second round `E(2^8)` | 108.52; 116.52 | 108.52; 116.52 | 103.36; 111.36 |
+| Out-of-domain point (DEEP) | `154.53 − 2 · log2( (m + 1/2) sqrt(8) ) − log2(9k + 1)` | 131.02 | 131.02 | 129.55 |
+| Constraints | `154.53 − log2( (m + 1/2) sqrt(8) ) − log2(744)` | 141.33 | 141.33 | 140.59 |
+| Hash collisions | SHA-256 | 128 | 128 | 128 |
+
+The commit phase also has a term `15 (2m + 1)(n + 1) / (sqrt(rho) |F|)`, 130 bits, too small to show. The
+published figure is the stricter reading, 100.52. Read as the paper does, it is 101.12, and even the
+sum of all errors is below `2^-100` (100.60).
+
+How many queries that takes, with the best `m` for each:
+
+| Queries | 56 | 60 | 61 | 62 | 63 | **64** | 65 | 66 | 67 | no limit |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Folding charged on the first domain | 94.43 | 97.75 | 98.50 | 98.50 | 99.79 | **100.52** | 100.52 | 100.52 | 101.60 | 103.06 |
+| Folding charged as in the paper | 95.10 | 98.63 | 99.11 | 100.32 | 100.32 | **101.12** | 102.35 | 102.35 | 102.35 | 104.88 |
+
+So queries alone are enough. The last column is where the other terms, first the folding or the
+batching, would stop them.
+
+**Preprint.** Dao, Kominers and Thaler, "Reed-Solomon Codes Beyond Johnson", ePrint 2026/2056,
+Theorem 5.12, as Plonky3's own calculator `p3-security` 0.8.0 applies it. It allows
+`C = 8 n (m + 1/2)^3 / (3 rho')` exceptional challenges for a line, `rho' = (k − 1)/n`. The calculator takes a
+whole number of bits for the field; these are for 154, the smaller result, and `m = 68`, where
+`log2 C = 38.71`. (With 155 it is 111.45.)
+
+| Term | Formula | Bits |
+|---|---|---|
+| Queries | `16 + 64 · log2( sqrt(8) / (1 + 1/(2m)) )` | 111.32 |
+| Commit phase: each folding round | `154 − log2(15) − log2 C` | 111.38 |
+| Batching | `154 − log2(1085) − log2 C + 8` | 113.21 |
+| Out-of-domain point, constraints | | 130.23, 136.86 |
+
+**Conjectured** (random words, ePrint 2025/2010), list size 1, same calculator and field of 154 bits: queries
+205.37, commit phase 134.09, batching 135.92, out-of-domain point 137.83, constraints 144.46, hash
+collisions **128**.
+
+### The alternatives
+
+Native, 1 thread, medians of 15 proofs of the member statement. All rows keep the proof of work. These were
+chosen for the preprint's bound, before the refereed one was made the measure; the last row is in use.
+
+| Challenge field | Blowup | Queries | Conjectured | Proven, preprint | Proven, refereed | Proof size | Proving | Verifying |
+|---|---|---|---|---|---|---|---|---|
+| degree 4 (as a spend) | 8 | 30 | 104 | 61 | 59 | 145 KB | 238 ms | 1.4 ms |
+| degree 4 | 8 | 102 | 104 | 100.7 | 100.7 (unique decoding) | 422 KB | 239 ms | 2.3 ms |
+| degree 4 | 4 | 126 | 105 | 101.4 | 101.4 (unique decoding) | 494 KB | 157 ms | 2.6 ms |
+| degree 5 | 4 | 85 | 128 | 100.9 | 95.0 | 368 KB | 168 ms | 2.3 ms |
+| degree 5 | 8 | 56 | 128 | 100.0 | 94.4 | 263 KB | 260 ms | 1.8 ms |
+| degree 5 | 16 | 42 | 128 | 100.0 | 94.2 | 212 KB | 449 ms | 1.7 ms |
+| **degree 5** | **8** | **64** | **128** | **111.3** | **100.5** | **295 KB** | **245 ms** | **2.0 ms** |
+
+```sh
+cargo test --release --test security -- --nocapture                    # every term
+cargo run --release --example bench -- 30 member                       # native timing
+cargo test --release --test member -- --ignored                        # a bit flipped at every byte
+./build-wasm.sh member && node --test ../tests/lib.test.js             # lib/zk
+node check-browser.mjs                                                 # lib/ in Chrome
+```

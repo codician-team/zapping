@@ -4,12 +4,15 @@
 
 mod common;
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::Value;
-use zap_spend::{PROOF_VERSION, SpendConfig, prove, verify};
+use zap_spend::{MemberConfig, SpendConfig, member};
 
 static PANICS: AtomicUsize = AtomicUsize::new(0);
+/// The panic hook and the count above belong to one test at a time.
+static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
 fn arrays(v: &Value, path: &mut Vec<usize>, out: &mut Vec<Vec<usize>>) {
     match v {
@@ -47,8 +50,25 @@ fn at<'a>(v: &'a mut Value, path: &[usize]) -> &'a mut Value {
 #[test]
 fn reshaped_proofs_are_rejected_without_panics() {
     let (w, p) = common::random_case(77);
-    let bytes = prove(&w, &p).unwrap();
-    let proof: p3_uni_stark::Proof<SpendConfig> = postcard::from_bytes(&bytes[1..]).unwrap();
+    let proof = zap_spend::prove(&w, &p).unwrap();
+    fuzz::<SpendConfig>(&proof, |bad| zap_spend::verify(&p, bad).is_ok());
+}
+
+#[test]
+fn reshaped_membership_proofs_are_rejected_without_panics() {
+    let (w, p) = common::random_member(77);
+    let proof = member::prove(&w, &p).unwrap();
+    fuzz::<MemberConfig>(&proof, |bad| member::verify(&p, bad).is_ok());
+}
+
+fn fuzz<C: p3_uni_stark::StarkGenericConfig>(bytes: &[u8], verifies: impl Fn(&[u8]) -> bool)
+where
+    p3_uni_stark::Proof<C>: serde::Serialize + serde::de::DeserializeOwned,
+{
+    let _alone = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    assert!(verifies(bytes));
+    PANICS.store(0, Ordering::Relaxed);
+    let proof: p3_uni_stark::Proof<C> = postcard::from_bytes(&bytes[1..]).unwrap();
     let json = serde_json::to_value(&proof).unwrap();
     let mut paths = Vec::new();
     arrays(&json, &mut Vec::new(), &mut paths);
@@ -81,13 +101,13 @@ fn reshaped_proofs_are_rejected_without_panics() {
             }
             // Mutations that no longer fit the types (e.g. fixed-size digests) cannot be
             // encoded as a proof; skip them.
-            let Ok(mutated) = serde_json::from_value::<p3_uni_stark::Proof<SpendConfig>>(j) else {
+            let Ok(mutated) = serde_json::from_value::<p3_uni_stark::Proof<C>>(j) else {
                 continue;
             };
-            let mut enc = vec![PROOF_VERSION];
+            let mut enc = vec![bytes[0]];
             enc.extend(postcard::to_allocvec(&mutated).unwrap());
             tried += 1;
-            if verify(&p, &enc).is_ok() {
+            if verifies(&enc) {
                 accepted += 1;
             }
         }

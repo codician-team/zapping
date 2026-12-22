@@ -94,11 +94,10 @@ test("links, names and questions", async () => {
 
 test("the package works as the README shows it", async () => {
   const lib = await import("../lib/index.js");
-  const list = [lib.entry("lunch").commitment, lib.entry("lunch").commitment], me = lib.entry("lunch");
-  list.push(me.commitment);
-  const { code, proof } = lib.prove({ list, entry: me, scope: "lunch", message: "pizza" });
-  assert.equal(lib.verify({ list, scope: "lunch", message: "pizza", code, proof }), true);
-  assert.equal(lib.verify({ list, scope: "lunch", message: "soup", code, proof }), false);
+  const me = lib.identity(), list = [lib.identity().commitment, lib.identity().commitment, me.commitment], root = lib.rootOf(list);
+  const { code, proof } = lib.prove({ list, identity: me, scope: "acme/lunch", message: "pizza" });
+  assert.equal(lib.verify({ root, scope: "acme/lunch", message: "pizza", code, proof }), true);
+  assert.equal(lib.verify({ root, scope: "acme/lunch", message: "soup", code, proof }), false);
 });
 
 test("too few votes give no result, so nobody can end a poll to read one answer", async () => {

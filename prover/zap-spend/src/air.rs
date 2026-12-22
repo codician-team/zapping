@@ -1,4 +1,4 @@
-//! The spend AIR.
+//! The AIR, shared by the spend statement and the member statement (`statement.rs`).
 //!
 //! The trace has `N = 4096` rows split into 64 *slots* of 64 rows. Every slot is one
 //! SHA-256 compression and every row is one round of it, so every row carries the same
@@ -10,6 +10,7 @@
 //!
 //! ```text
 //!   slot 0         NF     nf  = SHA256("zap/null" || s)                 one block, from IV
+//!                         (member: code = SHA256(s || t), also one block)
 //!   slot 1         CM1    cm, block 1 ("zap/note" || d || s || rho[0..16])   from IV
 //!   slot 2         CM2    cm, block 2 (rho[16..32] || c || padding)    chained from slot 1
 //!   slot 3 + 2i    NODE1  level i, block 1 ("zap/node" || left || right[0..24])  from IV
@@ -21,18 +22,22 @@
 //! whatever the prover likes and no output of theirs is checked. The output of level 19
 //! (slot 42) reaches the first row of slot 43, where it is checked against the public
 //! root. The output of slot 0 reaches the first row of slot 1, where it is checked
-//! against the public nullifier.
+//! against the public nullifier. In the member statement `d` and `c` are constants.
 
 use alloc::borrow::Cow;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::borrow::Borrow;
+use core::marker::PhantomData;
 
 use p3_air::{Air, AirBuilder, BaseAir, WindowAccess};
 use p3_field::{Field, PrimeCharacteristicRing};
 
 use crate::cols::{NUM_COLS, SpendCols};
-use crate::sha::{DEPTH, IV, K, LEN_CM_BITS, LEN_NF_BITS, LEN_NODE_BITS, PAD, TAG_NODE, TAG_NOTE, TAG_NULL, TAG_ZAP};
+use crate::sha::{DEPTH, IV, K, LEN_CM_BITS, LEN_NODE_BITS, PAD, TAG_NODE, TAG_NOTE, TAG_ZAP};
+use crate::statement::{Member, Spend, Statement, konst, pv_word};
+
+pub use crate::statement::{NUM_PUBLIC, PV_C, PV_D, PV_M, PV_NF, PV_ROOT};
 
 /// log2 of the trace height.
 pub const LOG_N: usize = 12;
@@ -68,15 +73,6 @@ pub const PER_CM1: usize = 6; // period N: 1 on the first row of slot 1
 pub const PER_CM2: usize = 7; // period N: 1 on the first row of slot 2
 pub const PER_ROOT: usize = 8; // period N: 1 on the first row of slot 43
 pub const NUM_PERIODIC: usize = 9;
-
-// Public values: every 32-bit word is two 16-bit limbs [lo, hi]; words are the
-// big-endian words of the byte strings, in order.
-pub const PV_ROOT: usize = 0; // 16 limbs
-pub const PV_NF: usize = 16; // 16 limbs
-pub const PV_D: usize = 32; // 4 limbs: word (d >> 32), then word (d & 0xffffffff)
-pub const PV_C: usize = 36; // 16 limbs
-pub const PV_M: usize = 52; // 16 limbs, bound through the Fiat-Shamir transcript only
-pub const NUM_PUBLIC: usize = 68;
 
 /// Constraint families, named as in SOUNDNESS.md. Used only by the test-only toggles.
 pub mod group {
@@ -115,26 +111,36 @@ pub mod group {
     pub const MUX: u32 = 32;
     pub const MSG_NODE2: u32 = 33;
     pub const PUB_ROOT: u32 = 34;
+    /// Families of the spend statement: 0..COUNT.
     pub const COUNT: u32 = 35;
+    /// The scope tag in slot 0. Only the member statement has it; there `MSG_NF` pins the
+    /// other eleven words of that block.
+    pub const PUB_T: u32 = 35;
 }
 
-/// The spend AIR. Holds the periodic table so it can hand out a borrowed view.
+/// The AIR of one statement. Holds the periodic table so it can hand out a borrowed view.
 #[derive(Clone, Debug)]
-pub struct SpendAir<F> {
+pub struct ZapAir<F, S> {
     periodic: Vec<Vec<F>>,
+    statement: PhantomData<S>,
     /// Test-only: constraint families switched off (bit `g` for `group::*`). Compiled
     /// only with the `constraint-toggles` feature, which no shipped build enables.
     #[cfg(feature = "constraint-toggles")]
     pub disabled: u64,
 }
 
-impl<F: Field> Default for SpendAir<F> {
+/// The AIR behind the mint's spend proofs.
+pub type SpendAir<F> = ZapAir<F, Spend>;
+/// The AIR behind membership proofs.
+pub type MemberAir<F> = ZapAir<F, Member>;
+
+impl<F: Field, S: Statement> Default for ZapAir<F, S> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<F: Field> SpendAir<F> {
+impl<F: Field, S: Statement> ZapAir<F, S> {
     pub fn new() -> Self {
         let mut k_lo = vec![F::ZERO; SLOT_ROWS];
         let mut k_hi = vec![F::ZERO; SLOT_ROWS];
@@ -167,6 +173,7 @@ impl<F: Field> SpendAir<F> {
         debug_assert_eq!(periodic.len(), NUM_PERIODIC);
         Self {
             periodic,
+            statement: PhantomData,
             #[cfg(feature = "constraint-toggles")]
             disabled: 0,
         }
@@ -185,13 +192,13 @@ impl<F: Field> SpendAir<F> {
     }
 }
 
-impl<F: Field> BaseAir<F> for SpendAir<F> {
+impl<F: Field, S: Statement> BaseAir<F> for ZapAir<F, S> {
     fn width(&self) -> usize {
         NUM_COLS
     }
 
     fn num_public_values(&self) -> usize {
-        NUM_PUBLIC
+        S::NUM_PUBLIC
     }
 
     fn num_periodic_columns(&self) -> usize {
@@ -208,11 +215,6 @@ impl<F: Field> BaseAir<F> for SpendAir<F> {
 }
 
 // ------------------------------------------------------------------ helpers
-
-/// Two 16-bit limbs of a constant word.
-fn konst<E: PrimeCharacteristicRing>(w: u32) -> [E; 2] {
-    [E::from_u32(w & 0xffff), E::from_u32(w >> 16)]
-}
 
 /// Limbs of a packed column pair as expressions.
 fn limbs<B: AirBuilder>(x: &[B::Var; 2]) -> [B::Expr; 2] {
@@ -301,7 +303,7 @@ fn sigma_bits<B: AirBuilder>(x: &[B::Var; 32], r1: usize, r2: usize, r3: usize, 
     })
 }
 
-impl<AB: AirBuilder> Air<AB> for SpendAir<AB::F>
+impl<AB: AirBuilder, S: Statement> Air<AB> for ZapAir<AB::F, S>
 where
     AB::F: Field,
 {
@@ -317,8 +319,6 @@ where
             core::array::from_fn(|i| p[i].into())
         };
         let pv: Vec<AB::Expr> = builder.public_values().iter().map(|&x| x.into()).collect();
-        let pv_word =
-            |base: usize, j: usize| -> [AB::Expr; 2] { [pv[base + 2 * j].clone(), pv[base + 2 * j + 1].clone()] };
 
         let one = AB::Expr::ONE;
         let last = per[PER_LAST].clone();
@@ -557,21 +557,18 @@ where
         let carry_s = |j: usize| limbs::<AB>(&local.carry_s[j]);
         let dig = |j: usize| limbs::<AB>(&local.dig[j]);
 
-        // NF: "zap/null" || s || padding (40 bytes)
-        if self.on(G::MSG_NF) {
+        // NF: the block of the one-time code, all sixteen words of it. In a spend,
+        // "zap/null" || s || padding; in a membership proof, s || t || padding.
+        {
+            let block = S::code_block::<AB::Expr>(&core::array::from_fn(carry_s), &pv);
             let mut w = builder.when(s_nf);
-            assert_word(&mut w, win(0), konst(TAG_ZAP));
-            assert_word(&mut w, win(1), konst(TAG_NULL));
-            for j in 0..8 {
-                assert_word(&mut w, win(2 + j), carry_s(j));
+            for (i, (family, word)) in block.into_iter().enumerate() {
+                if self.on(family) {
+                    assert_word(&mut w, win(i), word);
+                }
             }
-            assert_word(&mut w, win(10), konst(PAD));
-            for i in 11..15 {
-                assert_word(&mut w, win(i), konst(0));
-            }
-            assert_word(&mut w, win(15), konst(LEN_NF_BITS));
         }
-        // CM1: "zap/note" || d || s || rho[0..16]; also nf = output of slot 0.
+        // CM1: "zap/note" || d || s || rho[0..16]; also nf (or code) = output of slot 0.
         if self.on(G::MSG_CM1) {
             let mut w = builder.when(s_cm1.clone());
             assert_word(&mut w, win(0), konst(TAG_ZAP));
@@ -581,14 +578,15 @@ where
             }
         }
         if self.on(G::PUB_D) {
+            let [d_hi, d_lo] = S::denomination::<AB::Expr>(&pv);
             let mut w = builder.when(s_cm1.clone());
-            assert_word(&mut w, win(2), pv_word(PV_D, 0));
-            assert_word(&mut w, win(3), pv_word(PV_D, 1));
+            assert_word(&mut w, win(2), d_hi);
+            assert_word(&mut w, win(3), d_lo);
         }
         if self.on(G::PUB_NF) {
             let mut w = builder.when(s_cm1);
             for j in 0..8 {
-                assert_word(&mut w, dig(j), pv_word(PV_NF, j));
+                assert_word(&mut w, dig(j), pv_word(&pv, S::PV_CODE, j));
             }
         }
         // CM2: rho[16..32] || c || padding (112 bytes in total)
@@ -601,8 +599,8 @@ where
         }
         if self.on(G::PUB_C) {
             let mut w = builder.when(s_cm2);
-            for j in 0..8 {
-                assert_word(&mut w, win(4 + j), pv_word(PV_C, j));
+            for (j, word) in S::condition::<AB::Expr>(&pv).into_iter().enumerate() {
+                assert_word(&mut w, win(4 + j), word);
             }
         }
         // NODE1: "zap/node" || left || right[0..24]; the running node (output of the
@@ -645,7 +643,7 @@ where
         if self.on(G::PUB_ROOT) {
             let mut w = builder.when(s_root);
             for j in 0..8 {
-                assert_word(&mut w, dig(j), pv_word(PV_ROOT, j));
+                assert_word(&mut w, dig(j), pv_word(&pv, S::PV_ROOT, j));
             }
         }
     }

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["zap-spend", "zap-spend-web", "zap-spend-worker"]
+members = ["zap-spend", "zap-spend-web", "zap-spend-worker", "zap-member-web"]
 
 [workspace.package]
 version = "0.1.0"

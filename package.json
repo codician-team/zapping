@@ -1,6 +1,6 @@
 {
   "name": "zapping",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Anonymous polls your group can recount, and the hash-only zero-knowledge proof behind them: prove you are on a list without saying which entry is yours. Also keyless ecash for Bitcoin.",
@@ -41,7 +41,14 @@
     "zapping": "cli/zapping.js"
   },
   "exports": {
-    ".": "./lib/index.js",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./browser": {
+      "types": "./lib/browser.d.ts",
+      "default": "./lib/browser.js"
+    },
     "./member": "./site/js/member.js",
     "./core": "./site/js/core.js",
     "./zk": "./site/zk/zk.js"

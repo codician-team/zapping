@@ -8,7 +8,7 @@ Key facts about polls:
 - One group can answer 12 questions after joining once, and nothing in the votes links them. 3 to 100 people. No account. Rooms are deleted two weeks after they were last used.
 - Recount without the website: `npx github:codician-team/zapping recount "<poll link>"`.
 - Limits: small groups and unanimous answers give people away; anyone with the link can join under any name; the server sees when and from which address a sealed vote arrives, so a server working together with a group member could match them; no protection against vote buying; no outside review yet. Not for elections.
-- As a library: `import { entry, prove, verify } from "zapping"` proves membership of a public list without revealing which entry, with no trusted setup and no elliptic curves. A proof is about 145 KB.
+- As a library: `import { identity, prove, verify } from "zapping"` proves membership of a public list without revealing which entry. One identity works in any number of scopes, with an unconnected one-time code in each, as in Semaphore, but from SHA-256 alone: no trusted setup and no elliptic curves. A proof is about 295 KB, with 100 bits of proven soundness for the weakest step (counting 24 bits of proof of work); it cannot be checked by a smart contract. No outside review. Guide: https://github.com/codician-team/zapping/blob/main/lib/README.md. Specification: https://github.com/codician-team/zapping/blob/main/docs/MEMBERSHIP.md
 - Protocol: https://github.com/codician-team/zapping/blob/main/docs/POLLS.md
 
 Key facts about the cash:
@@ -38,20 +38,21 @@ This file is the full text for language models, built by `tools/build_llms.py` f
 
 ## Prove you are on a list
 
-The part underneath is a small library: prove that you are on a public list without revealing which entry is yours. It uses a zero-knowledge proof built from SHA-256 alone, so there is no trusted setup and no elliptic curve. A proof is about 145 KB, takes a browser about a second to make and a few milliseconds to check.
+The same idea is also a small library. One identity works in any number of polls, apps or sign-ups: it proves "one of the people on this list is me, and I sign this message", without saying which one. In each scope it gives a one-time code, so you can refuse a second answer, and nothing connects its codes across scopes.
 
 ```js
-import { entry, prove, verify } from "zapping";
+import { identity, rootOf, prove, verify } from "zapping";
 
-const list = [entry("lunch").commitment, entry("lunch").commitment]; // two other people
-const me = entry("lunch");                                           // my secret, kept on my device
-list.push(me.commitment);                                            // public
+const me = identity();          // { secret, commitment }: keep the secret on the device
+list.push(me.commitment);       // public: everybody's commitments
+const root = rootOf(list);      // the verifier computes this from its own copy
 
-const { code, proof } = prove({ list, entry: me, scope: "lunch", message: "pizza" });
-verify({ list, scope: "lunch", message: "pizza", code, proof });     // true, and it does not say which entry
+const { code, proof } = prove({ list, identity: me, scope: "acme/lunch", message: "pizza" });
+
+verify({ root, scope: "acme/lunch", message: "pizza", code, proof });  // true, and it does not say who
 ```
 
-`code` is the same every time an entry is used, so you can refuse a second vote. Install it with `npm install github:codician-team/zapping`. The code is [`site/js/member.js`](https://github.com/codician-team/zapping/blob/main/site/js/member.js); the argument for the proof, with its limits, is [prover/SOUNDNESS.md](https://github.com/codician-team/zapping/blob/main/prover/SOUNDNESS.md).
+Install it with `npm install github:codician-team/zapping`. The [guide](https://github.com/codician-team/zapping/blob/main/lib/README.md) covers what a verifier must do and how to move from Semaphore, call by call. There is a [specification](https://github.com/codician-team/zapping/blob/main/docs/MEMBERSHIP.md) with [test vectors](https://github.com/codician-team/zapping/blob/main/lib/vectors.json), so that others can write their own, and an [argument for the proof](https://github.com/codician-team/zapping/blob/main/prover/SOUNDNESS.md) with its limits.
 
 **Why another one?** [Semaphore](https://semaphore.pse.dev) is the established library for this, and its proofs use the curve BN254. On 6 December 2026 the Ethereum Foundation [warned](https://blog.ethereum.org/2026/12/06/bn254-security-warning) that BN254 "should now be treated as insecure", and [ethereum.org](https://ethereum.org/apps/semaphore/) now says so on Semaphore's page. This proof has no curve to break. That has a price, so here are both sides:
 
@@ -59,7 +60,9 @@ verify({ list, scope: "lunch", message: "pizza", code, proof });     // true, an
 |---|---|---|
 | Rests on | SHA-256 | the curve BN254 |
 | Trusted setup | none | yes |
-| Size of a proof | about 145 KB | a few hundred bytes |
+| One identity, many scopes | yes | yes |
+| Size of a proof | about 295 KB | a few hundred bytes |
+| Time to make one (same laptop) | about 1 s | about 0.1 s |
 | Checked by a smart contract | not practical | yes, that is what it is made for |
 | Track record | new, not reviewed | years of use, audited |
 
@@ -241,12 +244,12 @@ That is a zero-knowledge proof. It takes your browser about a second and uses on
 
 ##### Use the proof yourself.
 
-The part underneath is small and general: prove that you are on a list without saying which entry is yours. Feedback, sign-ups, invitations, one vote per member.
+The idea underneath is a small library. One identity proves that it is on a list without saying which entry it is, in as many apps as you like, and nothing connects them. For feedback, sign-ups, invitations, one vote per member.
 
 There is no trusted setup, no elliptic curve and nothing to pay. It is MIT-licensed.
 
 ```
-`import { entry, prove, verify } from "zapping"; const me = entry("lunch"); // secret list.push(me.commitment); // public const { code, proof } = prove({ list, entry: me, scope: "lunch", message: "pizza" }); verify({ list, scope: "lunch", message: "pizza", code, proof }); // true`
+`import { identity, prove, verify } from "zapping"; const me = identity(); // one for everything list.push(me.commitment); // public const { code, proof } = prove({ list, identity: me, scope: "lunch", message: "pizza" }); verify({ list, scope: "lunch", message: "pizza", code, proof }); // true`
 ```
 
 ```

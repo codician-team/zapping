@@ -1,9 +1,16 @@
 #![allow(dead_code)]
 
+use p3_air::{Air, BaseAir, DebugConstraintBuilder};
+use p3_field::PrimeCharacteristicRing;
+use p3_matrix::Matrix;
+use p3_matrix::dense::{RowMajorMatrix, RowMajorMatrixView};
+use p3_matrix::stack::ViewPair;
 use rand::rngs::ChaCha20Rng;
 use rand::{Rng, SeedableRng};
-use zap_spend::sha;
-use zap_spend::{DEPTH, PublicInputs, Witness};
+use zap_spend::air::{N, SLOT_CM1, SLOT_ROWS, ZapAir};
+use zap_spend::cols::{NUM_COLS, index};
+use zap_spend::statement::Statement;
+use zap_spend::{DEPTH, PublicInputs, Val, Witness, member, sha};
 
 pub fn unhex32(s: &str) -> [u8; 32] {
     assert_eq!(s.len(), 64);
@@ -115,4 +122,134 @@ pub fn zero_case() -> (Witness, PublicInputs) {
             m: z,
         },
     )
+}
+
+/// The same witness as a list entry: its public inputs for a scope and a message.
+pub fn as_member(w: &Witness, scope: &str, message: &str) -> member::PublicInputs {
+    let h = sha::scope_hash(scope.as_bytes());
+    let t: [u8; 20] = h[..20].try_into().unwrap();
+    member::PublicInputs {
+        root: sha::root_from_path(&sha::entry(&w.s, &w.rho), w.index, &w.siblings),
+        code: sha::code(&w.s, &t),
+        t,
+        m: sha::message_hash(&h, message.as_bytes()),
+    }
+}
+
+/// A random entry at a random position under random siblings.
+pub fn random_member(seed: u64) -> (Witness, member::PublicInputs) {
+    let (w, _) = random_case(seed);
+    let p = as_member(&w, &format!("scope {seed}"), &format!("message {seed}"));
+    (w, p)
+}
+
+/// First and last position, all-zero and all-one bytes, in secrets, siblings, t and m.
+pub fn extreme_members() -> Vec<(Witness, member::PublicInputs)> {
+    [(0u8, 0u32), (0xff, (1 << DEPTH) - 1), (0, (1 << DEPTH) - 1), (0xff, 0)]
+        .map(|(b, index)| {
+            let w = Witness {
+                s: [b; 32],
+                rho: [b; 32],
+                siblings: [[b; 32]; DEPTH],
+                index,
+            };
+            let mut p = as_member(&w, "", "");
+            p.t = [b; 20];
+            p.code = sha::code(&w.s, &p.t);
+            p.m = [b; 32];
+            (w, p)
+        })
+        .to_vec()
+}
+
+// ------------------------------------------------------------------ single rows and cells
+
+/// Failed constraint indices on one row (pairing it with the next, cyclically).
+fn row_failures<S: Statement>(air: &ZapAir<Val, S>, trace: &RowMajorMatrix<Val>, pv: &[Val], row: usize) -> usize {
+    let next = (row + 1) % trace.height();
+    let w = trace.width();
+    let local = &trace.values[row * w..(row + 1) * w];
+    let nxt = &trace.values[next * w..(next + 1) * w];
+    let periodic = air.periodic_values(row);
+    let mut b = DebugConstraintBuilder::new(
+        row,
+        ViewPair::new(RowMajorMatrixView::new_row(local), RowMajorMatrixView::new_row(nxt)),
+        ViewPair::new(RowMajorMatrixView::new(&[], 0), RowMajorMatrixView::new(&[], 0)),
+        pv,
+        Val::from_bool(row == 0),
+        Val::from_bool(row == trace.height() - 1),
+        Val::from_bool(row != trace.height() - 1),
+        &periodic,
+    );
+    air.eval(&mut b);
+    b.failures().len()
+}
+
+/// Does any constraint touching `row` fail? (Rows `row-1` and `row` read it.)
+fn touched_rows_fail<S: Statement>(air: &ZapAir<Val, S>, trace: &RowMajorMatrix<Val>, pv: &[Val], row: usize) -> bool {
+    let prev = (row + N - 1) % N;
+    row_failures(air, trace, pv, prev) > 0 || row_failures(air, trace, pv, row) > 0
+}
+
+/// Cells that no constraint reads, by design (see SOUNDNESS.md, "Free cells").
+fn is_free(row: usize, col: usize) -> bool {
+    let t = row % SLOT_ROWS;
+    let slot = row / SLOT_ROWS;
+    let in_range = |base: usize, len: usize| col >= base && col < base + len;
+    // `dig` and `xfer` are only read on the first row of a slot.
+    if t != 0 && (in_range(index::dig(), 16) || in_range(index::xfer(), 4)) {
+        return true;
+    }
+    // `dir` is only read on the first row of NODE1 slots (odd slots other than slot 1);
+    // elsewhere it is only required to be a bit.
+    if col == index::dir() && !(t == 0 && slot % 2 == 1 && slot != SLOT_CM1) {
+        return true;
+    }
+    false
+}
+
+/// Change the cells of about a hundred rows of an honest trace one at a time; each change
+/// must break a constraint unless the cell is free by design.
+pub fn assert_every_non_free_cell_is_pinned<S: Statement>(
+    air: &ZapAir<Val, S>,
+    trace: &mut RowMajorMatrix<Val>,
+    pv: &[Val],
+) {
+    let mut rng = ChaCha20Rng::seed_from_u64(99);
+    // Rows: every row of a few interesting slots' boundaries plus random rows.
+    let mut rows: Vec<usize> = Vec::new();
+    for slot in [0usize, 1, 2, 3, 4, 41, 42, 43, 63] {
+        for t in [0usize, 1, 15, 16, 47, 48, 62, 63] {
+            rows.push(slot * SLOT_ROWS + t);
+        }
+    }
+    for _ in 0..24 {
+        rows.push((rng.next_u32() as usize) % N);
+    }
+    let mut checked = 0usize;
+    for &row in &rows {
+        for col in 0..NUM_COLS {
+            let i = row * NUM_COLS + col;
+            let orig = trace.values[i];
+            // Bits flip; limbs move by one (and wrap to stay a field element).
+            let changed = if orig == Val::ZERO || orig == Val::ONE {
+                Val::ONE - orig
+            } else {
+                orig + Val::ONE
+            };
+            trace.values[i] = changed;
+            let fails = touched_rows_fail(air, trace, pv, row);
+            trace.values[i] = orig;
+            if is_free(row, col) {
+                // Not required, but document it: free cells never matter.
+                continue;
+            }
+            assert!(
+                fails,
+                "cell row {row} col {col} can change without breaking a constraint"
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked > 30_000);
 }

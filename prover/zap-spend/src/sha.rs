@@ -38,6 +38,12 @@ pub const PAD: u32 = 0x8000_0000;
 pub const LEN_NF_BITS: u32 = 40 * 8; // "zap/null" || s
 pub const LEN_CM_BITS: u32 = 112 * 8; // "zap/note" || d || s || rho || c
 pub const LEN_NODE_BITS: u32 = 72 * 8; // "zap/node" || left || right
+pub const LEN_CODE_BITS: u32 = 52 * 8; // s || t
+
+/// `SHA256("zap/memb")` as big-endian words: the condition field of every list entry.
+pub const MEMBER_CONDITION: [u32; 8] = [
+    0x06d1c037, 0xa442a4be, 0x38c1d8e9, 0x50afd025, 0x0eb204ba, 0x3dd7df65, 0x908f0f9d, 0x129fcac1,
+];
 
 #[inline]
 pub const fn big_sigma0(x: u32) -> u32 {
@@ -144,6 +150,38 @@ pub fn nullifier(s: &[u8; 32]) -> [u8; 32] {
     sha256(&[b"zap/null", s])
 }
 
+/// The commitment on a membership list: a note of denomination 0, which the mint does not
+/// have, whose condition is the constant `SHA256("zap/memb")`.
+pub fn entry(s: &[u8; 32], rho: &[u8; 32]) -> [u8; 32] {
+    commitment(0, s, rho, &bytes(&MEMBER_CONDITION))
+}
+
+/// The one-time code of a list entry in one scope, `code = SHA256(s || t)`.
+///
+/// 52 bytes, always: `s` and `t` have fixed lengths and no tag. `SOUNDNESS.md`, section 12
+/// says why nothing else in the system can be mistaken for it.
+pub fn code(s: &[u8; 32], t: &[u8; 20]) -> [u8; 32] {
+    sha256(&[s, t])
+}
+
+/// `SHA256("zap/scop" || u64be(len) || scope)`. The scope tag `t` is its first 20 bytes.
+pub fn scope_hash(scope: &[u8]) -> [u8; 32] {
+    sha256(&[b"zap/scop", &(scope.len() as u64).to_be_bytes(), scope])
+}
+
+/// What a membership proof signs:
+/// `m = SHA256("zap/sign" || scope hash (all 32 bytes) || u64be(len) || message)`.
+pub fn message_hash(scope_hash: &[u8; 32], message: &[u8]) -> [u8; 32] {
+    sha256(&[b"zap/sign", scope_hash, &(message.len() as u64).to_be_bytes(), message])
+}
+
+/// The two values behind an entry, from the one secret its owner keeps:
+/// `s = SHA256("zap/iden" || u64be(0) || secret)` and `rho` the same with `u64be(1)`.
+pub fn identity_values(secret: &[u8; 32]) -> ([u8; 32], [u8; 32]) {
+    let part = |n: u64| sha256(&[b"zap/iden", &n.to_be_bytes(), secret]);
+    (part(0), part(1))
+}
+
 /// `node = SHA256("zap/node" || left || right)`.
 pub fn node(left: &[u8; 32], right: &[u8; 32]) -> [u8; 32] {
     sha256(&[b"zap/node", left, right])
@@ -185,7 +223,7 @@ mod tests {
         out
     }
 
-    /// Hand-written compression against `sha2` on the three message shapes we prove.
+    /// Hand-written compression against `sha2` on the message shapes we prove.
     #[test]
     fn compress_matches_sha2() {
         let s = [0x11u8; 32];
@@ -215,6 +253,24 @@ mod tests {
         b2[15] = LEN_CM_BITS;
         let st = compress(compress(IV, &b1), &b2);
         assert_eq!(bytes(&st), commitment(d, &s, &rho, &c));
+        // one-time code of a list entry: one block, no tag
+        let t: [u8; 20] = core::array::from_fn(|i| 0x40 + i as u8);
+        let mut blk = [0u32; 16];
+        blk[0..8].copy_from_slice(&words(&s));
+        for j in 0..5 {
+            blk[8 + j] = u32::from_be_bytes(t[4 * j..4 * j + 4].try_into().unwrap());
+        }
+        blk[13] = PAD;
+        blk[15] = LEN_CODE_BITS;
+        assert_eq!(bytes(&compress(IV, &blk)), code(&s, &t));
+    }
+
+    /// The constant in the statement is the hash it claims to be.
+    #[test]
+    fn member_condition_is_its_hash() {
+        assert_eq!(bytes(&MEMBER_CONDITION), sha256(&[b"zap/memb"]));
+        let (s, rho) = ([1u8; 32], [2u8; 32]);
+        assert_eq!(entry(&s, &rho), commitment(0, &s, &rho, &sha256(&[b"zap/memb"])));
     }
 
     /// The test vectors from `site/js/core.js`.

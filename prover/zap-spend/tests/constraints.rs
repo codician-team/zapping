@@ -3,15 +3,10 @@
 
 mod common;
 
-use p3_air::{Air, AirLayout, BaseAir, DebugConstraintBuilder, check_all_constraints, get_max_constraint_degree};
+use p3_air::{AirLayout, BaseAir, check_all_constraints, get_max_constraint_degree};
 use p3_field::{Field, PrimeCharacteristicRing};
-use p3_matrix::Matrix;
-use p3_matrix::dense::{RowMajorMatrix, RowMajorMatrixView};
-use p3_matrix::stack::ViewPair;
-use rand::rngs::ChaCha20Rng;
-use rand::{Rng, SeedableRng};
-use zap_spend::air::{N, SLOT_CM1, SLOT_ROOT_CHECK, SLOT_ROWS, SpendAir, slot_node1};
-use zap_spend::cols::{NUM_COLS, index};
+use p3_matrix::dense::RowMajorMatrix;
+use zap_spend::air::{N, SLOT_ROOT_CHECK, SLOT_ROWS, SpendAir, slot_node1};
 use zap_spend::sha;
 use zap_spend::trace::{TraceInputs, generate_trace, plan, trace_from_plan};
 use zap_spend::{PublicInputs, Val, Witness, public_values};
@@ -25,33 +20,6 @@ fn inputs(w: &Witness, p: &PublicInputs) -> TraceInputs {
         siblings: w.siblings,
         index: w.index,
     }
-}
-
-/// Failed constraint indices on one row (pairing it with the next, cyclically).
-fn row_failures(air: &SpendAir<Val>, trace: &RowMajorMatrix<Val>, pv: &[Val], row: usize) -> usize {
-    let next = (row + 1) % trace.height();
-    let w = trace.width();
-    let local = &trace.values[row * w..(row + 1) * w];
-    let nxt = &trace.values[next * w..(next + 1) * w];
-    let periodic = air.periodic_values(row);
-    let mut b = DebugConstraintBuilder::new(
-        row,
-        ViewPair::new(RowMajorMatrixView::new_row(local), RowMajorMatrixView::new_row(nxt)),
-        ViewPair::new(RowMajorMatrixView::new(&[], 0), RowMajorMatrixView::new(&[], 0)),
-        pv,
-        Val::from_bool(row == 0),
-        Val::from_bool(row == trace.height() - 1),
-        Val::from_bool(row != trace.height() - 1),
-        &periodic,
-    );
-    air.eval(&mut b);
-    b.failures().len()
-}
-
-/// Does any constraint touching `row` fail? (Rows `row-1` and `row` read it.)
-fn touched_rows_fail(air: &SpendAir<Val>, trace: &RowMajorMatrix<Val>, pv: &[Val], row: usize) -> bool {
-    let prev = (row + N - 1) % N;
-    row_failures(air, trace, pv, prev) > 0 || row_failures(air, trace, pv, row) > 0
 }
 
 fn all_ok(air: &SpendAir<Val>, trace: &RowMajorMatrix<Val>, pv: &[Val]) -> bool {
@@ -81,68 +49,13 @@ fn honest_traces_satisfy_all_constraints() {
     }
 }
 
-/// Cells that no constraint reads, by design (see SOUNDNESS.md, "Free cells").
-fn is_free(row: usize, col: usize) -> bool {
-    let t = row % SLOT_ROWS;
-    let slot = row / SLOT_ROWS;
-    let in_range = |base: usize, len: usize| col >= base && col < base + len;
-    // `dig` and `xfer` are only read on the first row of a slot.
-    if t != 0 && (in_range(index::dig(), 16) || in_range(index::xfer(), 4)) {
-        return true;
-    }
-    // `dir` is only read on the first row of NODE1 slots (odd slots other than slot 1);
-    // elsewhere it is only required to be a bit.
-    if col == index::dir() && !(t == 0 && slot % 2 == 1 && slot != SLOT_CM1) {
-        return true;
-    }
-    false
-}
-
 /// Every single-cell change to the honest trace breaks a constraint, except in the
 /// cells that are free by design. This catches a forgotten bridge, copy or bound.
 #[test]
 fn every_non_free_cell_is_pinned() {
-    let air = SpendAir::<Val>::new();
     let (w, p) = common::random_case(7);
-    let pv = public_values(&p);
     let mut trace = generate_trace::<Val>(&inputs(&w, &p));
-    let mut rng = ChaCha20Rng::seed_from_u64(99);
-    // Rows: every row of a few interesting slots' boundaries plus random rows.
-    let mut rows: Vec<usize> = Vec::new();
-    for slot in [0usize, 1, 2, 3, 4, 41, 42, 43, 63] {
-        for t in [0usize, 1, 15, 16, 47, 48, 62, 63] {
-            rows.push(slot * SLOT_ROWS + t);
-        }
-    }
-    for _ in 0..24 {
-        rows.push((rng.next_u32() as usize) % N);
-    }
-    let mut checked = 0usize;
-    for &row in &rows {
-        for col in 0..NUM_COLS {
-            let i = row * NUM_COLS + col;
-            let orig = trace.values[i];
-            // Bits flip; limbs move by one (and wrap to stay a field element).
-            let changed = if orig == Val::ZERO || orig == Val::ONE {
-                Val::ONE - orig
-            } else {
-                orig + Val::ONE
-            };
-            trace.values[i] = changed;
-            let fails = touched_rows_fail(&air, &trace, &pv, row);
-            trace.values[i] = orig;
-            if is_free(row, col) {
-                // Not required, but document it: free cells never matter.
-                continue;
-            }
-            assert!(
-                fails,
-                "cell row {row} col {col} can change without breaking a constraint"
-            );
-            checked += 1;
-        }
-    }
-    assert!(checked > 30_000);
+    common::assert_every_non_free_cell_is_pinned(&SpendAir::new(), &mut trace, &public_values(&p));
 }
 
 /// Changing any public input of an honest trace breaks a constraint (m excepted: it is

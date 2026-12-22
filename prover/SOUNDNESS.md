@@ -5,6 +5,9 @@ This document states the relation the proof proves, lists every constraint of th
 witness for the relation. It then says what the proof system adds on top (zero
 knowledge, Fiat-Shamir, proof decoding) and which tests back each claim.
 
+The same AIR proves a second statement, membership of a list with one code per scope.
+Sections 1 to 11 are about the spend; section 12 says what differs for the other.
+
 ## 1. The relation
 
 Public: `R` (32 bytes), `nf` (32 bytes), `d` (u64), `c` (32 bytes), `m` (32 bytes).
@@ -30,7 +33,8 @@ the proof through the Fiat-Shamir transcript (section 7).
 
 The proof is a Plonky3 0.8.0 univariate STARK (`p3-uni-stark`) over BabyBear with the
 hiding FRI PCS. If the verifier accepts, then, except with probability about
-2^-104 under the conjectured FRI soundness model (2^-61 proven; see `RESULTS.md`), the
+2^-104 under the conjectured FRI soundness model (proven: 2^-59 with a refereed bound, 2^-61
+with that of a 2026 preprint, both counting the proof of work; see `RESULTS.md`), the
 prover knows a trace of 4096 rows over BabyBear that satisfies every constraint below
 on every row, cyclically (the row after the last is the first), for the public values
 the verifier itself derived from `R, nf, d, c, m`. The rest of this document is about that
@@ -298,9 +302,10 @@ slot 43 (PUB_ROOT: public limbs). In every case it is ranged, so 5.2 applies to 
 | `spend::*` | real proofs: honest verifies; each public input altered fails; truncation, extension and bit flips fail; cheating witnesses give no verifying proof (refused in debug builds, rejected by the verifier in release builds) |
 | `spend::flipped_proof_bytes_fail_exhaustive` (ignored by default) | one bit flipped at **every** byte of a 145 KB proof: never accepted, never a verifier panic |
 | `shape_fuzz` | 3,056 proofs with vectors shortened, lengthened or emptied: all rejected, no panics |
+| `frozen::spend_proofs_are_byte_for_byte_what_they_were` | with fixed seeds, the spend prover still gives the very bytes it gave before the member statement existed |
 
 The constraint toggles used by the mutant test exist only under the `constraint-toggles`
-cargo feature; without it `SpendAir::on()` is the constant `true`. No shipped build enables it.
+cargo feature; without it `ZapAir::on()` is the constant `true`. No shipped build enables it.
 
 ## 9. Zero knowledge
 
@@ -336,7 +341,177 @@ BabyBear and its degree-4 extension.
   Natively `verify` catches panics and returns an error; in WebAssembly a panic traps (the
   JavaScript call throws). Our fuzzing found no panic.
 * The headline security figure is conjectured (104 bits). The proven figure for these
-  parameters is 61 bits.
+  parameters is 59 bits with the refereed bound of Ben-Sasson, Carmon, Ishai, Kopparty and
+  Saraf (J. ACM 2023, ePrint 2020/654) and 61 bits with that of a 2026 preprint by Dao, Kominers
+  and Thaler (ePrint 2026/2056). Both count 16 bits of proof of work before the queries and 8
+  before batching; the refereed figure without them is 44 bits.
 * `c` is public in this version; spending conditions are not evaluated by the proof.
 * `m` is bound by Fiat-Shamir only. This prevents replaying a proof under another `m`; it
   is not a proof of simulation-extractability.
+* Plonky3 0.8.0's hiding PCS and hiding Merkle tree hold the lock on their random generator
+  while they start parallel work (Plonky3 issue 2363, fixed there after this release). A native
+  build with the `parallel` feature can deadlock if one instance is used from several tasks of
+  the thread pool. This crate makes a new instance for every proof, `parallel` is off by
+  default, and we have not seen it happen; use it with care on a server. The WebAssembly
+  builds are single-threaded and not affected.
+
+## 12. The member statement
+
+`zap-spend/src/member.rs` proves that an entry of a public list belongs to the prover, with
+one code per scope. `docs/MEMBERSHIP.md` specifies it for other implementations.
+
+### 12.1 The relation
+
+Public: `R` (32 bytes), `code` (32), `t` (20), `m` (32). Secret: `s`, `rho`, `sib[0..20]`, `b[0..20]`.
+
+```
+cm   = SHA256("zap/note" || u64be(0) || s || rho || C)     C = SHA256("zap/memb")   (112 bytes)
+n_i  as in section 1, from n_0 = cm to n_20 = R
+code = SHA256(s || t)                                                                (52 bytes)
+```
+
+### 12.2 What differs in the AIR
+
+The AIR is generic over a statement (`src/statement.rs`), which supplies four things: the
+sixteen words of slot 0 on its first row, the two words of `d`, the eight of `c`, and where
+`R` and the code stand among the public values. Slots, columns, periodic columns, all other
+constraints, their number (745) and their degree are the same, so sections 3, 5.1 to 5.4 and
+6 hold word for word. These families of section 4 change:
+
+| Family | Rows | Constraint | Forgery if removed |
+|---|---|---|---|
+| C9 `MSG_NF` | row 0 | `win[0..8] = carry_s`, `win[13..16] = (0x80000000, 0, 416)` | `NfOtherS`, `NfLen`, each word |
+| C9 `PUB_T` | row 0 | `win[8..13] = t` (public) | `CodeOtherScope`, each word |
+| C9 `PUB_D` | row 64 | `win[2] = win[3] = 0` (constant) | `DOther`, each word |
+| C9 `PUB_C` | row 128 | `win[4..12] = C` (constant) | `COther`, each word |
+| C9 `PUB_NF` | row 64 | `dig = code` (public) | `NfClaimOther` |
+| C9 `PUB_ROOT` | row 2752 | `dig = R` (public) | `RootClaimOther` |
+
+### 12.3 The argument for it
+
+* **Slot 0.** On row 0 every word of `win` is fixed, by `carry_s`, a public limb or a constant.
+  By 5.4 the slot's output is the compression function of the IV and
+  `s || t || 0x80000000 || 0 || 416`, which is SHA-256 of the 52-byte message `s || t`: the
+  padding is one bit, zeros up to 448 bits, and the length 416 as 64 bits, whose high word is
+  word 14. `PUB_NF` binds it to `code`.
+* **Nothing else leans on the old block.** The spend's `MSG_NF` pins `carry_s` to window
+  words 2 to 9 and so also shows that `carry_s` is ranged; here words 0 to 7 do it, and
+  `MSG_CM1` does it independently in both statements. All sixteen words are consumed as `win[0]`
+  on rows 0 to 15 and ranged there. From outside slot 0, its first row is read only by
+  constraints of row 4095. `CARRY_S` is the same in both. `SSIG0` reads `next.wb` and so fixes
+  `ssig0` of the last phantom row, whatever `W[0]` is (section 6). `DIGEST` and `XFER` write
+  `dig` and `xfer` of row 0, which neither statement reads.
+* **The commitment.** With `d = 0` and `c = C` as constants, slots 1 and 2 compute exactly `cm`.
+  There is no public value for either, so no verifier can be made to pass another one.
+* **One `s`.** `CARRY_S` makes the `s` in slot 0 the `s` in slot 1, as for the nullifier.
+
+So a satisfying trace yields `s, rho, sib, b` that satisfy every line of 12.1.
+
+### 12.4 What the relation gives
+
+* **One code per entry and scope.** Two openings of one `cm` with different `s` would be a
+  collision of SHA-256, and `(s, t)` has fixed length, so one entry has exactly one code for
+  each `t`. Several entries can share an `s`; they then share their codes, which costs only
+  their owner.
+* **Nobody else's code.** To prove with an entry one needs an opening `s, rho` of it. A code
+  does not reveal `s`, and a code for another `t` is a hash of another message.
+* **Unlinkable codes.** That the codes of one `s` for different `t`, and its `cm`, look
+  unrelated is an assumption about SHA-256: that it behaves as a pseudo-random function keyed
+  by the first 32 bytes of a single block. It is the same kind of assumption as for the
+  nullifier. Extending a code to the hash of a longer message is possible, as with any
+  SHA-256 output, but useless: nothing in the system hashes `s || t || padding || ...`.
+* **No tag, and why that is safe.** The other hashes over a secret `s` have 40 bytes
+  (`"zap/null"`) and 112 bytes (`"zap/note"`). Tree nodes have 72. The derivation of `s` has
+  48. Some hashes of public text can have 52 bytes (`"zap/scop"` with a scope of 36 bytes,
+  `"zap/sign"` with a message of 4, and untagged hashes of request bodies). For an honest `s`
+  such a coincidence would mean guessing it. A dishonest owner may choose an `s` that begins
+  with a tag; the code is then also the hash of some public text, is still the only code of
+  that entry in that scope, and gains its owner nothing. The compressions inside Plonky3 never
+  see `s` outside the committed trace.
+* **160 bits of scope.** Two scopes with one tag take about 2^80 hashes to find, and matter
+  only to whoever named both: the codes of the two can then be connected. A tag equal to that
+  of a scope somebody else chose takes about 2^160. Neither lets a proof move between scopes:
+  `m` contains all 32 bytes of the scope hash.
+* **Entries are not notes.** The mint has no denomination 0 and refuses one before looking at
+  a proof (`worker/index.js`), so an entry cannot be spent; a note has `d >= 1`, and `PUB_D`
+  refuses it as an entry. The entries of `site/js/member.js`, used by the polls, are notes of
+  denomination 1 and are refused for the same reason.
+
+`m = SHA256("zap/sign" || S || u64be(len) || message)` with `S` the scope hash. The polls'
+`site/js/member.js` hashes messages under `"zap/said"` in another layout, without `S`. The two could
+only be confused by a scope whose hash begins with a chosen 64-bit number, and only across
+two proof systems that do not accept each other's proofs, but a tag should have one layout,
+so this one has its own.
+
+### 12.5 The two statements do not pass for each other
+
+* The transcript starts with `"zapping/member-proof/v2/plonky3-0.8.0/babybear5/sha256"`. It
+  differs from the spend's in its ninth byte, so the two transcripts never agree on their
+  input, and every challenge differs. This matters: Plonky3 binds the shape of an AIR into
+  the transcript but not its constraints.
+* The number of public values (58 and 68) and the degree of the challenge field (5 and 4)
+  differ too, and are part of what Plonky3 binds.
+* The first byte of a proof is 130 here and 1 there. That is only for a quick, clear refusal.
+
+Section 7 otherwise applies as it stands, with 58 public values for 68, `m` in the last 16.
+
+### 12.6 Parameters
+
+Three parameters differ from those of a spend, to bring the proven security to 100 bits. The
+trace, the blowup of 8, the folding, the final polynomial, the proof of work and the salts are
+the same. `RESULTS.md` shows the calculation, and `tests/security.rs` repeats it.
+
+| Security of a membership proof | Counting the proof of work | Without it |
+|---|---|---|
+| Proven, refereed bound: Ben-Sasson, Carmon, Ishai, Kopparty, Saraf, "Proximity Gaps for Reed-Solomon Codes", J. ACM 70(5), 2023 (ePrint 2020/654) | **100.5 bits** | 89.2 bits |
+| Proven, preprint: Dao, Kominers, Thaler, "Reed-Solomon Codes Beyond Johnson", ePrint 2026/2056, as Plonky3's `p3-security` applies it | 111.3 bits | 95.9 bits |
+| Conjectured (random words, ePrint 2025/2010) | 128 bits, the collision resistance of SHA-256 | the same |
+
+The proof of work is 16 bits before the queries are drawn and 8 bits before the batching
+challenge: a cheating prover has to spend 2^16 or 2^8 hashes on every attempt at that step.
+The figures are those of the weakest step (round-by-round soundness), as is usual after
+Fiat-Shamir.
+
+* **Challenge field of degree 5**, `BabyBear[X] / (X^5 - 2)`, about 2^154.5 elements. It is a
+  field because 5 divides `p - 1` and 2 is not a fifth power modulo p. It is one of the three
+  extensions Plonky3 0.8.0 defines and tests for BabyBear. All challenges after the trace
+  commitment (`alpha`, `zeta`, batching, folding) come from it: five coefficients, each
+  sampled by rejection from the SHA-256 sponge, as four are for a spend. With degree 4,
+  at this blowup and proof of work, the list-decoding argument cannot reach 100 bits however
+  many queries there are.
+* **64 queries** instead of 30, the fewest that give 100 bits with the refereed bound when every
+  folding round is charged on the first, largest domain. Charged as that paper does, 62 would.
+* **5 random codewords** instead of 4: Plonky3 requires at least the degree of the challenge
+  field, and refuses to prove or to verify with fewer.
+
+Section 9 holds with these numbers. Plonky3's hiding budget is `N >= 2 (queries + 5·points)`;
+the trace is opened at two points and everything else at one, so the largest demand is
+`2 (64 + 10) = 148`, and N is 4096.
+
+**One encoding.** postcard's decoder reads a length written with needless extra bytes, so a
+decoded proof does not determine the bytes it came from. `verify` therefore encodes the proof
+again and refuses it unless the bytes are the same (`Statement::ONE_ENCODING`). With field
+elements below p, no bytes left over and unused proof-of-work fields pinned to zero (Plonky3
+checks the last), no second encoding of the same decoded proof is accepted. That is all it
+says. Non-malleability in general, that nobody can turn a valid proof into a different valid
+proof of the same statement, is not argued; such a proof would carry the same code and
+message. The spend verifier does not have this check and stays as it was built; the mint
+remembers nullifiers, not proofs.
+
+### 12.7 Evidence
+
+| Test | What it shows |
+|---|---|
+| `mutants::*` | every deviation of section 8 is tried on this statement as well, with the code of another scope in place of a wrong nullifier tag: 44, each rejected, each accepted without its family; the independent generator gives the same trace |
+| `mutants::every_fixed_word_of_the_member_statement_is_needed` | the 16 words of slot 0, 2 of `d` and 8 of `C`, changed one at a time: each is stopped by its own family and by no other |
+| `member_constraints::*` | honest traces at the first and last place; every non-free cell pinned; every limb of `R`, `code` and `t` constrained and `m` not; an entry not on the list, someone else's leaf, another secret's code, another scope's code, wrong padding, the spend's block and a real note each fail on the row where they should |
+| `member::*` | real proofs: one identity in two scopes; every public input altered; first and last place; truncation, extension, bit flips (every byte with `--ignored`); cheating provers |
+| `member::statements_do_not_pass_for_each_other` | proofs of each statement given to the other verifier, as they are and with the version byte changed, a spend proof about the very same entry included |
+| `member::the_domain_separator_alone_keeps_them_apart` | with identical constraints, public values, field and parameters, the version string alone decides |
+| `member::a_proof_with_other_parameters_fails` | proofs honestly made with 1, 30, 63 or 65 queries are refused |
+| `member::a_proof_has_one_encoding` | lengths written with an extra byte, at about 1,000 places: all refused, though several decode to a proof that would verify |
+| `member::published_parameters` | the numbers in 12.6, that `X^5 - 2` is irreducible, and the hiding budget |
+| `security::member_security_under_the_refereed_bound` | every term of the refereed figure; 64 queries reach 100 bits and 63 do not |
+| `security::member_security_as_plonky3_computes_it` | the preprint and conjectured figures, for a field of 154 and of 155 bits |
+| `shape_fuzz::reshaped_membership_proofs_...` | reshaped proofs: none accepted, no panics |
+| `vectors::*`, `tests/lib.test.js` | hashing agrees with an implementation written from the specification with another SHA-256; a proof made in WebAssembly verifies natively |

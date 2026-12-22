@@ -9,7 +9,8 @@ use p3_matrix::dense::RowMajorMatrix;
 use crate::air::{N, NUM_SLOTS, SLOT_CM1, SLOT_CM2, SLOT_NF, SLOT_ROWS, slot_node1};
 use crate::cols::{NUM_COLS, SpendCols};
 use crate::sha::{
-    self, DEPTH, IV, K, LEN_CM_BITS, LEN_NF_BITS, LEN_NODE_BITS, PAD, TAG_NODE, TAG_NOTE, TAG_NULL, TAG_ZAP,
+    self, DEPTH, IV, K, LEN_CM_BITS, LEN_CODE_BITS, LEN_NF_BITS, LEN_NODE_BITS, PAD, TAG_NODE, TAG_NOTE, TAG_NULL,
+    TAG_ZAP,
 };
 
 /// Everything the trace is built from. `c` and `d` are public; the rest is secret.
@@ -32,27 +33,50 @@ pub struct Job {
     pub dir: bool,
 }
 
-/// The 64 compressions of the trace and their outputs, in slot order.
+/// Slot 0 of a spend: `"zap/null" || s`, padded.
+pub fn nullifier_block(s: &[u8; 32]) -> [u32; 16] {
+    let mut b = [0u32; 16];
+    b[0] = TAG_ZAP;
+    b[1] = TAG_NULL;
+    b[2..10].copy_from_slice(&sha::words(s));
+    b[10] = PAD;
+    b[15] = LEN_NF_BITS;
+    b
+}
+
+/// Slot 0 of a membership proof: `s || t`, padded.
+pub fn code_block(s: &[u8; 32], t: &[u8; 20]) -> [u32; 16] {
+    let mut b = [0u32; 16];
+    b[0..8].copy_from_slice(&sha::words(s));
+    for (word, chunk) in b[8..13].iter_mut().zip(t.as_chunks::<4>().0) {
+        *word = u32::from_be_bytes(*chunk);
+    }
+    b[13] = PAD;
+    b[15] = LEN_CODE_BITS;
+    b
+}
+
+/// The 64 compressions of a spend and their outputs, in slot order.
 pub fn plan(inp: &TraceInputs) -> ([Job; NUM_SLOTS], [[u32; 8]; NUM_SLOTS]) {
+    plan_with(nullifier_block(&inp.s), inp)
+}
+
+/// The same with any message block in slot 0, the only slot whose shape depends on the
+/// statement.
+pub fn plan_with(slot0: [u32; 16], inp: &TraceInputs) -> ([Job; NUM_SLOTS], [[u32; 8]; NUM_SLOTS]) {
     let mut jobs = [Job::default(); NUM_SLOTS];
     let mut out = [[0u32; 8]; NUM_SLOTS];
     let s = sha::words(&inp.s);
     let rho = sha::words(&inp.rho);
     let c = sha::words(&inp.c);
 
-    // NF: "zap/null" || s
-    let mut b = [0u32; 16];
-    b[0] = TAG_ZAP;
-    b[1] = TAG_NULL;
-    b[2..10].copy_from_slice(&s);
-    b[10] = PAD;
-    b[15] = LEN_NF_BITS;
+    // NF: the one-time code
     jobs[SLOT_NF] = Job {
         init: IV,
-        block: b,
+        block: slot0,
         ..Default::default()
     };
-    out[SLOT_NF] = sha::compress(IV, &b);
+    out[SLOT_NF] = sha::compress(IV, &slot0);
 
     // CM1: "zap/note" || d || s || rho[0..16]
     let mut b = [0u32; 16];

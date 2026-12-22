@@ -14,6 +14,9 @@
 //! `SOUNDNESS.md` lists the same families with the argument for why, together, they
 //! are sufficient.
 //!
+//! Both statements go through the same mill: every deviation is tried on a spend and on a
+//! membership proof, whose slot 0, denomination and condition differ.
+//!
 //! Run with `cargo test --release --features constraint-toggles --test mutants`.
 
 mod common;
@@ -24,14 +27,14 @@ use p3_air::check_all_constraints;
 use p3_field::PrimeCharacteristicRing;
 use p3_matrix::dense::RowMajorMatrix;
 use zap_spend::air::{
-    N, NUM_SLOTS, SLOT_CM1, SLOT_CM2, SLOT_NF, SLOT_ROOT_CHECK, SLOT_ROWS, SpendAir, group as G, slot_node1,
+    MemberAir, N, NUM_SLOTS, SLOT_CM1, SLOT_CM2, SLOT_NF, SLOT_ROOT_CHECK, SLOT_ROWS, SpendAir, group as G, slot_node1,
 };
 use zap_spend::cols::{NUM_COLS, SpendCols};
 use zap_spend::sha::{
-    DEPTH, IV, K, LEN_CM_BITS, LEN_NF_BITS, LEN_NODE_BITS, PAD, TAG_NODE, TAG_NOTE, TAG_NULL, TAG_ZAP,
+    DEPTH, IV, K, LEN_CM_BITS, LEN_CODE_BITS, LEN_NF_BITS, LEN_NODE_BITS, PAD, TAG_NODE, TAG_NOTE, TAG_NULL, TAG_ZAP,
 };
-use zap_spend::trace::{TraceInputs, generate_trace};
-use zap_spend::{PublicInputs, Val, public_values};
+use zap_spend::trace::{TraceInputs, code_block, generate_trace, plan_with, trace_from_plan};
+use zap_spend::{PublicInputs, Val, Witness, member, public_values};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum M {
@@ -68,6 +71,8 @@ enum M {
     NfTag,
     NfLen,
     NfOtherS,
+    /// Member only: the code of another scope.
+    CodeOtherScope,
     CarrySDrift,
     Cm1Tag,
     Cm1OtherS,
@@ -113,6 +118,7 @@ fn guards(m: M) -> &'static [u32] {
         OtherIv => &[G::IV_START],
         Cm2FromIv => &[G::CHAIN_START],
         NfTag | NfLen | NfOtherS => &[G::MSG_NF],
+        CodeOtherScope => &[G::PUB_T],
         CarrySDrift => &[G::CARRY_S],
         Cm1Tag | Cm1OtherS => &[G::MSG_CM1],
         DOther => &[G::PUB_D],
@@ -158,6 +164,7 @@ const ALL: &[M] = &[
     M::NfTag,
     M::NfLen,
     M::NfOtherS,
+    M::CodeOtherScope,
     M::CarrySDrift,
     M::Cm1Tag,
     M::Cm1OtherS,
@@ -393,8 +400,23 @@ fn run(m: M, slot: usize, job: &Job, next_block: &[u32; 16]) -> ([Row; SLOT_ROWS
     (rows, out)
 }
 
-/// Build the mutant trace and the public inputs a cheater would claim with it.
-fn build(m: M, inp: &TraceInputs, msg: [u8; 32]) -> (RowMajorMatrix<Val>, PublicInputs) {
+/// What is proven: a spend, or membership in the scope with this tag.
+#[derive(Clone, Copy, Debug)]
+enum Stmt {
+    Spend,
+    Member([u8; 20]),
+}
+
+/// Does this deviation exist for this statement?
+fn applies(m: M, stmt: Stmt) -> bool {
+    match stmt {
+        Stmt::Spend => m != M::CodeOtherScope,
+        Stmt::Member(_) => m != M::NfTag, // the code has no tag
+    }
+}
+
+/// Build the mutant trace and the root and code a cheater would claim with it.
+fn build(m: M, stmt: Stmt, inp: &TraceInputs) -> (RowMajorMatrix<Val>, [u8; 32], [u8; 32]) {
     let s = be_words(&inp.s);
     let mut s_other = s;
     s_other[7] ^= 1;
@@ -411,16 +433,35 @@ fn build(m: M, inp: &TraceInputs, msg: [u8; 32]) -> (RowMajorMatrix<Val>, Public
     // known (it reads the next slot's first word), so plan blocks first, then run.
     // Pass 1: everything except blocks that depend on outputs.
     let mut nf_block = [0u32; 16];
-    nf_block[0] = TAG_ZAP;
-    nf_block[1] = if m == M::NfTag { TAG_NULL ^ 0x100 } else { TAG_NULL };
     let nf_s = if m == M::NfOtherS || m == M::CarrySDrift {
         s_other
     } else {
         s
     };
-    nf_block[2..10].copy_from_slice(&nf_s);
-    nf_block[10] = PAD;
-    nf_block[15] = if m == M::NfLen { LEN_NF_BITS + 8 } else { LEN_NF_BITS };
+    match stmt {
+        Stmt::Spend => {
+            nf_block[0] = TAG_ZAP;
+            nf_block[1] = if m == M::NfTag { TAG_NULL ^ 0x100 } else { TAG_NULL };
+            nf_block[2..10].copy_from_slice(&nf_s);
+            nf_block[10] = PAD;
+            nf_block[15] = if m == M::NfLen { LEN_NF_BITS + 8 } else { LEN_NF_BITS };
+        }
+        Stmt::Member(t) => {
+            nf_block[0..8].copy_from_slice(&nf_s);
+            for j in 0..5 {
+                nf_block[8 + j] = u32::from_be_bytes([t[4 * j], t[4 * j + 1], t[4 * j + 2], t[4 * j + 3]]);
+            }
+            if m == M::CodeOtherScope {
+                nf_block[12] ^= 1;
+            }
+            nf_block[13] = PAD;
+            nf_block[15] = if m == M::NfLen {
+                LEN_CODE_BITS + 8
+            } else {
+                LEN_CODE_BITS
+            };
+        }
+    }
     jobs[SLOT_NF] = Job {
         init: iv_start,
         block: nf_block,
@@ -637,62 +678,112 @@ fn build(m: M, inp: &TraceInputs, msg: [u8; 32]) -> (RowMajorMatrix<Val>, Public
     if m == M::RootClaimOther {
         root[31] ^= 1;
     }
-    let p = PublicInputs {
-        root,
-        nf,
-        d: inp.d,
-        c: inp.c,
-        m: msg,
-    };
-    (RowMajorMatrix::new(values, NUM_COLS), p)
+    (RowMajorMatrix::new(values, NUM_COLS), root, nf)
 }
 
-fn inputs(seed: u64) -> (TraceInputs, [u8; 32]) {
+fn inputs(seed: u64, stmt: Stmt) -> TraceInputs {
     let (w, p) = common::random_case(seed);
     // Make sure both directions occur at the levels the mutants touch.
     let index = w.index | 1 | (1 << 5);
-    let inp = TraceInputs {
+    let (d, c) = match stmt {
+        Stmt::Spend => (p.d, p.c),
+        Stmt::Member(_) => {
+            // Written out here, not taken from the crate: SHA256("zap/memb").
+            let c = common::unhex32("06d1c037a442a4be38c1d8e950afd0250eb204ba3dd7df65908f0f9d129fcac1");
+            (0, c)
+        }
+    };
+    TraceInputs {
         s: w.s,
         rho: w.rho,
-        c: p.c,
-        d: p.d,
+        c,
+        d,
         siblings: w.siblings,
         index,
-    };
-    (inp, p.m)
+    }
 }
 
-fn accepts(disabled: u64, trace: &RowMajorMatrix<Val>, p: &PublicInputs) -> bool {
-    let mut air = SpendAir::<Val>::new();
-    air.disabled = disabled;
-    check_all_constraints(&air, trace, &public_values(p), Some(1)).is_ok()
+const STATEMENTS: [Stmt; 2] = [Stmt::Spend, Stmt::Member(*b"twenty bytes of tag!")];
+const MSG: [u8; 32] = [0x77; 32];
+
+/// Does the AIR of the statement, less the switched-off families, accept this trace for
+/// the claimed root and code?
+fn accepts(
+    stmt: Stmt,
+    disabled: u64,
+    trace: &RowMajorMatrix<Val>,
+    inp: &TraceInputs,
+    root: [u8; 32],
+    nf: [u8; 32],
+) -> bool {
+    match stmt {
+        Stmt::Spend => {
+            let mut air = SpendAir::<Val>::new();
+            air.disabled = disabled;
+            let p = PublicInputs {
+                root,
+                nf,
+                d: inp.d,
+                c: inp.c,
+                m: MSG,
+            };
+            check_all_constraints(&air, trace, &public_values(&p), Some(1)).is_ok()
+        }
+        Stmt::Member(t) => {
+            let mut air = MemberAir::<Val>::new();
+            air.disabled = disabled;
+            let p = member::PublicInputs {
+                root,
+                code: nf,
+                t,
+                m: MSG,
+            };
+            check_all_constraints(&air, trace, &member::public_values(&p), Some(1)).is_ok()
+        }
+    }
 }
 
 #[test]
 fn independent_generator_matches_trace_rs() {
-    let (inp, msg) = inputs(1);
-    let (trace, p) = build(M::None, &inp, msg);
-    let honest = generate_trace::<Val>(&inp);
-    assert!(trace.values == honest.values, "the two generators disagree");
-    assert!(accepts(0, &trace, &p));
-    // The public inputs it derives are the real ones.
-    let cm = zap_spend::sha::commitment(inp.d, &inp.s, &inp.rho, &inp.c);
-    assert_eq!(p.root, zap_spend::sha::root_from_path(&cm, inp.index, &inp.siblings));
-    assert_eq!(p.nf, zap_spend::sha::nullifier(&inp.s));
+    for stmt in STATEMENTS {
+        let inp = inputs(1, stmt);
+        let (trace, root, nf) = build(M::None, stmt, &inp);
+        let cm = zap_spend::sha::commitment(inp.d, &inp.s, &inp.rho, &inp.c);
+        let (honest, code) = match stmt {
+            Stmt::Spend => (generate_trace::<Val>(&inp), zap_spend::sha::nullifier(&inp.s)),
+            Stmt::Member(t) => {
+                let w = Witness {
+                    s: inp.s,
+                    rho: inp.rho,
+                    siblings: inp.siblings,
+                    index: inp.index,
+                };
+                assert_eq!(cm, zap_spend::sha::entry(&inp.s, &inp.rho));
+                (member::generate_trace(&w, &t), zap_spend::sha::code(&inp.s, &t))
+            }
+        };
+        assert!(trace.values == honest.values, "the two generators disagree on {stmt:?}");
+        assert!(accepts(stmt, 0, &trace, &inp, root, nf));
+        // The public inputs it derives are the real ones.
+        assert_eq!(root, zap_spend::sha::root_from_path(&cm, inp.index, &inp.siblings));
+        assert_eq!(nf, code);
+    }
 }
 
 #[test]
 fn every_mutant_is_rejected_and_needs_its_guard() {
-    let (inp, msg) = inputs(2);
     let mut problems = Vec::new();
-    for &m in ALL {
-        let (trace, p) = build(m, &inp, msg);
-        let guard_mask = guards(m).iter().fold(0u64, |acc, g| acc | (1 << g));
-        let rejected = !accepts(0, &trace, &p);
-        let admitted_without_guard = accepts(guard_mask, &trace, &p);
-        eprintln!("{m:?}: rejected={rejected} admitted-without-guard={admitted_without_guard}");
-        if !rejected || !admitted_without_guard {
-            problems.push(m);
+    for stmt in STATEMENTS {
+        let inp = inputs(2, stmt);
+        for &m in ALL.iter().filter(|&&m| applies(m, stmt)) {
+            let (trace, root, nf) = build(m, stmt, &inp);
+            let guard_mask = guards(m).iter().fold(0u64, |acc, g| acc | (1 << g));
+            let rejected = !accepts(stmt, 0, &trace, &inp, root, nf);
+            let admitted_without_guard = accepts(stmt, guard_mask, &trace, &inp, root, nf);
+            eprintln!("{stmt:?} {m:?}: rejected={rejected} admitted-without-guard={admitted_without_guard}");
+            if !rejected || !admitted_without_guard {
+                problems.push((stmt, m));
+            }
         }
     }
     assert!(problems.is_empty(), "mutants not handled as expected: {problems:?}");
@@ -702,10 +793,58 @@ fn every_mutant_is_rejected_and_needs_its_guard() {
 /// excepted; see SOUNDNESS.md).
 #[test]
 fn every_family_has_a_mutant() {
-    for g in 1..G::COUNT {
+    for stmt in STATEMENTS {
+        let families = match stmt {
+            Stmt::Spend => 1..G::COUNT,
+            Stmt::Member(_) => 1..G::PUB_T + 1,
+        };
+        for g in families {
+            assert!(
+                ALL.iter().any(|&m| applies(m, stmt) && guards(m).contains(&g)),
+                "constraint family {g} has no mutant for {stmt:?}"
+            );
+        }
+    }
+}
+
+/// Every word the member statement fixes, one at a time: the sixteen of slot 0, the two
+/// of the denomination and the eight of the condition. Only the family named with a word
+/// stops a trace that is honest but for that word.
+#[test]
+fn every_fixed_word_of_the_member_statement_is_needed() {
+    let stmt = STATEMENTS[1];
+    let Stmt::Member(t) = stmt else { unreachable!() };
+    let inp = inputs(3, stmt);
+    let honest = code_block(&inp.s, &t);
+    let slot0 = (0..16).map(|i| {
+        let mut block = honest;
+        block[i] ^= 1 << (i + 7);
+        let family = if (8..13).contains(&i) { G::PUB_T } else { G::MSG_NF };
+        (format!("slot 0 word {i}"), family, block, inp.clone())
+    });
+    let d = [1u64 << 32, 1].map(|d| {
+        let other = TraceInputs { d, ..inp.clone() };
+        (format!("d = {d}"), G::PUB_D, honest, other)
+    });
+    let c = (0..8).map(|i| {
+        let mut other = inp.clone();
+        other.c[4 * i + 1] ^= 0x10;
+        (format!("c word {i}"), G::PUB_C, honest, other)
+    });
+    for (what, family, block, cheat) in slot0.chain(d).chain(c) {
+        let (jobs, out) = plan_with(block, &cheat);
+        let trace = trace_from_plan::<Val>(&jobs, &out, &cheat.s);
+        let (code, root) = (be_bytes(&out[SLOT_NF]), be_bytes(&out[SLOT_ROOT_CHECK - 1]));
+        assert!(!accepts(stmt, 0, &trace, &inp, root, code), "{what} is not checked");
         assert!(
-            ALL.iter().any(|&m| guards(m).contains(&g)),
-            "constraint family {g} has no mutant"
+            accepts(stmt, 1 << family, &trace, &inp, root, code),
+            "{what} has another guard"
         );
+        for g in (0..=G::PUB_T).filter(|&g| g != family) {
+            assert!(
+                !accepts(stmt, 1 << g, &trace, &inp, root, code),
+                "{what} passes without {g}"
+            );
+        }
     }
 }

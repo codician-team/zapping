@@ -87,7 +87,7 @@ The list closes by itself when `size` people have joined. A poll ends by itself 
 - **Your browser's history.** It keeps the link, secret included, and may copy it to your other devices. Anyone with the link can read the poll, though not who said what.
 - **Absent people.** If whoever asked loses their device and someone never votes, nobody can end the poll, and it is deleted without a result.
 - **Our host's backups.** The rooms run on Cloudflare, which can restore a database to an earlier moment for up to 30 days. Our tables keep no order or time of votes, but its recovery log may, and it may still hold votes that a dropped poll deleted.
-- **The proof system.** About 104 bits of soundness under the usual conjecture for this kind of proof, 61 bits proven. Anonymity rests on Plonky3's zero-knowledge mode, which is statistical and has no proof for the whole protocol. There has been no outside review.
+- **The proof system.** A vote's proof has about 104 bits of soundness under the usual conjecture for this kind of proof. Proven are about 59 bits by the established analysis, 44 if the proof of work in it is not counted, and 61 by a preprint of 2026 ([the calculation](../prover/RESULTS.md)). The newer [library](../lib/README.md) reaches 100, with proofs twice as large. Anonymity rests on Plonky3's zero-knowledge mode, which is statistical and has no proof for the whole protocol. There has been no outside review.
 
 ## How it was checked
 

@@ -41,20 +41,21 @@ It is for teams, clubs and Friday nights, not for elections. Small groups give p
 
 ## Prove you are on a list
 
-The part underneath is a small library: prove that you are on a public list without revealing which entry is yours. It uses a zero-knowledge proof built from SHA-256 alone, so there is no trusted setup and no elliptic curve. A proof is about 145 KB, takes a browser about a second to make and a few milliseconds to check.
+The same idea is also a small library. One identity works in any number of polls, apps or sign-ups: it proves "one of the people on this list is me, and I sign this message", without saying which one. In each scope it gives a one-time code, so you can refuse a second answer, and nothing connects its codes across scopes.
 
 ```js
-import { entry, prove, verify } from "zapping";
+import { identity, rootOf, prove, verify } from "zapping";
 
-const list = [entry("lunch").commitment, entry("lunch").commitment]; // two other people
-const me = entry("lunch");                                           // my secret, kept on my device
-list.push(me.commitment);                                            // public
+const me = identity();          // { secret, commitment }: keep the secret on the device
+list.push(me.commitment);       // public: everybody's commitments
+const root = rootOf(list);      // the verifier computes this from its own copy
 
-const { code, proof } = prove({ list, entry: me, scope: "lunch", message: "pizza" });
-verify({ list, scope: "lunch", message: "pizza", code, proof });     // true, and it does not say which entry
+const { code, proof } = prove({ list, identity: me, scope: "acme/lunch", message: "pizza" });
+
+verify({ root, scope: "acme/lunch", message: "pizza", code, proof });  // true, and it does not say who
 ```
 
-`code` is the same every time an entry is used, so you can refuse a second vote. Install it with `npm install github:codician-team/zapping`. The code is [`site/js/member.js`](site/js/member.js); the argument for the proof, with its limits, is [prover/SOUNDNESS.md](prover/SOUNDNESS.md).
+Install it with `npm install github:codician-team/zapping`. The [guide](lib/README.md) covers what a verifier must do and how to move from Semaphore, call by call. There is a [specification](docs/MEMBERSHIP.md) with [test vectors](lib/vectors.json), so that others can write their own, and an [argument for the proof](prover/SOUNDNESS.md) with its limits.
 
 **Why another one?** [Semaphore](https://semaphore.pse.dev) is the established library for this, and its proofs use the curve BN254. On 6 December 2026 the Ethereum Foundation [warned](https://blog.ethereum.org/2026/12/06/bn254-security-warning) that BN254 "should now be treated as insecure", and [ethereum.org](https://ethereum.org/apps/semaphore/) now says so on Semaphore's page. This proof has no curve to break. That has a price, so here are both sides:
 
@@ -62,7 +63,9 @@ verify({ list, scope: "lunch", message: "pizza", code, proof });     // true, an
 |---|---|---|
 | Rests on | SHA-256 | the curve BN254 |
 | Trusted setup | none | yes |
-| Size of a proof | about 145 KB | a few hundred bytes |
+| One identity, many scopes | yes | yes |
+| Size of a proof | about 295 KB | a few hundred bytes |
+| Time to make one (same laptop) | about 1 s | about 0.1 s |
 | Checked by a smart contract | not practical | yes, that is what it is made for |
 | Track record | new, not reviewed | years of use, audited |
 

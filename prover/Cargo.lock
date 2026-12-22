@@ -922,6 +922,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "zap-member-web"
+version = "0.1.0"
+dependencies = [
+ "wasm-bindgen",
+ "zap-spend",
+]
+
+[[package]]
 name = "zap-spend"
 version = "0.1.0"
 dependencies = [

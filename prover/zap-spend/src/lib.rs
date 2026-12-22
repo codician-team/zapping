@@ -14,6 +14,9 @@
 //! The proof system is Plonky3's univariate STARK over BabyBear with the hiding
 //! (zero-knowledge) FRI PCS, salted SHA-256 Merkle trees and a SHA-256 transcript. No
 //! elliptic curves, pairings or algebraic hashes are used anywhere.
+//!
+//! The same AIR proves a second statement, membership of a list with one code per scope:
+//! see `member`, and `statement` for exactly what differs.
 
 extern crate alloc;
 
@@ -22,7 +25,9 @@ pub mod cols;
 pub mod config;
 #[cfg(feature = "json")]
 pub mod json;
+pub mod member;
 pub mod sha;
+pub mod statement;
 #[cfg(feature = "prover")]
 pub mod trace;
 
@@ -32,12 +37,15 @@ use alloc::vec::Vec;
 use p3_field::PrimeCharacteristicRing;
 use p3_uni_stark::Proof;
 
+use crate::air::ZapAir;
 pub use crate::air::{LOG_N, N, NUM_PUBLIC, SpendAir};
-pub use crate::config::{SpendConfig, Val};
+use crate::config::ConfigOver;
+pub use crate::config::{MemberConfig, SpendConfig, Val};
 pub use crate::sha::DEPTH;
+use crate::statement::{Spend, Statement};
 
-/// First byte of every proof; bumped whenever the proof format or statement changes.
-pub const PROOF_VERSION: u8 = 1;
+/// First byte of every spend proof; bumped whenever the proof format or statement changes.
+pub const PROOF_VERSION: u8 = Spend::PROOF_VERSION;
 
 /// Conjectured security in bits (random-words regime, ePrint 2025/2010), as computed by
 /// Plonky3's `p3-security` for this AIR and configuration. `tests/security.rs` checks it.
@@ -78,7 +86,7 @@ pub fn info_json() -> String {
     )
 }
 
-/// The secret part of a spend.
+/// The secret part of a spend, and of a membership proof.
 #[derive(Clone, Debug)]
 pub struct Witness {
     pub s: [u8; 32],
@@ -128,7 +136,7 @@ impl core::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-fn push_words(out: &mut Vec<Val>, bytes: &[u8]) {
+pub(crate) fn push_words(out: &mut Vec<Val>, bytes: &[u8]) {
     for chunk in bytes.as_chunks::<4>().0 {
         let w = u32::from_be_bytes(*chunk);
         out.push(Val::from_u32(w & 0xffff));
@@ -195,35 +203,60 @@ pub fn prove_unchecked(w: &Witness, p: &PublicInputs) -> Result<Vec<u8>, Error> 
 #[cfg(feature = "prover")]
 #[doc(hidden)]
 pub fn prove_trace(trace: p3_matrix::dense::RowMajorMatrix<Val>, p: &PublicInputs) -> Result<Vec<u8>, Error> {
-    let config = config::prover_config().map_err(|_| Error::Entropy)?;
-    let air = SpendAir::<Val>::new();
-    let pv = public_values(p);
-    let proof = p3_uni_stark::prove(&config, &air, trace, &pv).map_err(|e| Error::Proving(alloc::format!("{e:?}")))?;
+    prove_statement::<Spend>(trace, &public_values(p))
+}
+
+/// Prove a trace against the public values of statement `S`.
+#[cfg(feature = "prover")]
+pub(crate) fn prove_statement<S: Statement>(
+    trace: p3_matrix::dense::RowMajorMatrix<Val>,
+    pv: &[Val],
+) -> Result<Vec<u8>, Error> {
+    let config = config::prover_config::<S>().map_err(|_| Error::Entropy)?;
+    let air = ZapAir::<Val, S>::new();
+    let proof = p3_uni_stark::prove(&config, &air, trace, pv).map_err(|e| Error::Proving(alloc::format!("{e:?}")))?;
     let mut out = Vec::with_capacity(160 * 1024);
-    out.push(PROOF_VERSION);
+    out.push(S::PROOF_VERSION);
     let body = postcard::to_allocvec(&proof).map_err(|e| Error::Proving(e.to_string()))?;
     out.extend_from_slice(&body);
     Ok(out)
 }
 
-fn verify_inner(p: &PublicInputs, proof: &[u8]) -> Result<(), Error> {
+fn verify_inner<S: Statement>(pv: &[Val], proof: &[u8]) -> Result<(), Error> {
     let (&version, body) = proof.split_first().ok_or_else(|| Error::Malformed("empty".into()))?;
-    if version != PROOF_VERSION {
+    if version != S::PROOF_VERSION {
         return Err(Error::Malformed("unknown proof version".into()));
     }
-    let (proof, rest): (Proof<SpendConfig>, &[u8]) =
+    let (proof, rest): (Proof<ConfigOver<S::Challenge>>, &[u8]) =
         postcard::take_from_bytes(body).map_err(|e| Error::Malformed(e.to_string()))?;
     if !rest.is_empty() {
         return Err(Error::Malformed("trailing bytes".into()));
+    }
+    if S::ONE_ENCODING && postcard::to_allocvec(&proof).as_deref() != Ok(body) {
+        return Err(Error::Malformed("not the canonical encoding".into()));
     }
     // The trace height is fixed; the hiding PCS doubles it once.
     if proof.degree_bits != LOG_N + 1 {
         return Err(Error::Malformed("unexpected trace height".into()));
     }
-    let config = config::verifier_config();
-    let air = SpendAir::<Val>::new();
-    let pv = public_values(p);
-    p3_uni_stark::verify(&config, &air, &proof, &pv).map_err(|e| Error::Rejected(alloc::format!("{e:?}")))
+    let config = config::verifier_config::<S>();
+    let air = ZapAir::<Val, S>::new();
+    p3_uni_stark::verify(&config, &air, &proof, pv).map_err(|e| Error::Rejected(alloc::format!("{e:?}")))
+}
+
+/// `verify_inner`, with a panic inside the verifier reported as a rejection (native only).
+pub(crate) fn verify_statement<S: Statement>(pv: &[Val], proof: &[u8]) -> Result<(), Error> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| verify_inner::<S>(pv, proof))) {
+            Ok(r) => r,
+            Err(_) => Err(Error::Rejected("verifier panicked".into())),
+        }
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        verify_inner::<S>(pv, proof)
+    }
 }
 
 /// Verify a spend proof against its public inputs.
@@ -232,15 +265,5 @@ fn verify_inner(p: &PublicInputs, proof: &[u8]) -> Result<(), Error> {
 /// input per Plonky3's README) is caught and reported as a rejection. On WebAssembly a
 /// panic traps instead; the JavaScript caller sees an exception.
 pub fn verify(p: &PublicInputs, proof: &[u8]) -> Result<(), Error> {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| verify_inner(p, proof))) {
-            Ok(r) => r,
-            Err(_) => Err(Error::Rejected("verifier panicked".into())),
-        }
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        verify_inner(p, proof)
-    }
+    verify_statement::<Spend>(&public_values(p), proof)
 }

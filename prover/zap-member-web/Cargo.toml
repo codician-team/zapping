@@ -1,0 +1,18 @@
+[package]
+name = "zap-member-web"
+description = "WebAssembly build of the Zapping membership prover and verifier, for the JavaScript package."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+zap-spend = { path = "../zap-spend", features = ["wasm-js"] }
+wasm-bindgen.workspace = true
