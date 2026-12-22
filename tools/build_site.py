@@ -76,6 +76,7 @@ TEMPLATE = """<!doctype html>
   <a class="mark" href="/" aria-label="Zapping, home">Zapping<i></i></a>
   <nav aria-label="Main">
     <a href="/">Polls</a>
+    <a href="/first/">Sign together</a>
     <a href="/cash/">Cash</a>
     <a href="/play/">Wallet</a>
     <a href="/use-cases/">Use cases</a>

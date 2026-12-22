@@ -40,6 +40,7 @@ SITE_LINKS = {
 # Hand-written pages, in the order they appear in the file.
 PAGES = [
     ("index.html", "/", "Home page: anonymous polls"),
+    ("first/index.html", "/first/", "Nobody goes first"),
     ("cash/index.html", "/cash/", "Keyless ecash"),
     ("heist/index.html", "/heist/", "Rob a mint"),
     ("use-cases/index.html", "/use-cases/", "Use cases"),
@@ -70,6 +71,7 @@ ROUTES = {
     ("GET", "/api/withdrawal"): "The state of a Lightning payout: `?id=…`.",
     ("GET", "/api/ln"): "The mint's Lightning node, in its own words: network, node id, channels, balances, and whether its outbound liquidity covers the supply. A self-report, not a proof of reserves.",
     ("GET", "/api/room"): "Anonymous polls: one room per group, with its own interface, described in docs/POLLS.md.",
+    ("GET", "/api/first"): "Nobody goes first: one room per statement, with its own interface, described in docs/FIRST.md.",
     ("POST", "/api/tx"): "A transaction: one of {tx_kinds}. Spends carry their zero-knowledge proofs alongside the body.",
     ("POST", "/api/board"): "Store a payment code (`request`) or add sealed envelopes to a tip jar (`jar`).",
 }

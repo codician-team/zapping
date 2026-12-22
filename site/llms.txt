@@ -11,6 +11,13 @@ Key facts about polls:
 - As a library: `import { identity, prove, verify } from "zapping"` proves membership of a public list without revealing which entry. One identity works in any number of scopes, with an unconnected one-time code in each, as in Semaphore, but from SHA-256 alone: no trusted setup and no elliptic curves. A proof is about 295 KB, with 100 bits of proven soundness for the weakest step (counting 24 bits of proof of work); it cannot be checked by a smart contract. No outside review. Guide: https://github.com/codician-team/zapping/blob/main/lib/README.md. Specification: https://github.com/codician-team/zapping/blob/main/docs/MEMBERSHIP.md
 - Protocol: https://github.com/codician-team/zapping/blob/main/docs/POLLS.md
 
+Key facts about "Nobody goes first" (https://zapp.ing/first/):
+
+- A group signs a statement together. The names stay sealed until a chosen number of people (3 to 100) have signed, then they open at once. After that the others can add their names openly. If too few sign before the deadline (up to a week), the signatures are deleted and nobody is told who signed or how many did.
+- Before it opens, the group (whoever wrote it included) cannot see who has signed or how many; the server alone sees one-time codes and a count, but no names and not the statement. The server together with anybody who has the link can read the names early. No account.
+- The idea is not new (Spartacus, SeCritMass and others). No outside review. Not for situations where being named too early could cost somebody their job or put them in danger.
+- Protocol: https://github.com/codician-team/zapping/blob/main/docs/FIRST.md
+
 Key facts about the cash:
 
 - No issuing key. Nothing secret exists that could make new tokens, so breaking elliptic curves, by a quantum computer or by new mathematics, does not let anyone forge them. Token soundness rests on SHA-256 alone. The bitcoin a mint holds stays under Bitcoin's own cryptography until Bitcoin itself upgrades.

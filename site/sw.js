@@ -12,12 +12,13 @@
 // Hand-over and request links carry their secrets after the "#", which is
 // never sent in a request, so they cannot end up in this cache.
 
-const VERSION = "zapping-shell-v13";
+const VERSION = "zapping-shell-v15";
 const SHELL = [
-  "/", "/poll/", "/cash/", "/heist/", "/play/", "/audit/", "/paper/", "/use-cases/", "/survey/", "/pay/", "/tip/", "/app/", "/widgets/", "/gift/", "/legal/",
-  "/css/zap.css", "/css/heist.css", "/css/poll.css",
+  "/", "/poll/", "/first/", "/cash/", "/heist/", "/play/", "/audit/", "/paper/", "/use-cases/", "/survey/", "/pay/", "/tip/", "/app/", "/widgets/", "/gift/", "/legal/",
+  "/css/zap.css", "/css/heist.css", "/css/poll.css", "/css/first.css",
   "/js/core.js", "/js/ui.js", "/js/purse.js", "/js/wallet.js", "/js/audit.js", "/js/guilloche.js", "/js/medallion.js", "/js/prove-worker.js", "/js/gift.js", "/js/widgets.js", "/js/pay.js", "/js/tip.js", "/js/cases.js", "/vendor/qrcode.js",
   "/js/member.js", "/js/poll/ballot.js", "/js/poll/room.js", "/js/poll/ring.js", "/js/poll/ask.js", "/js/poll/page.js", "/js/poll/home.js", "/js/poll/picture.js",
+  "/js/first/page.js", "/js/first/room.js", "/js/first/rules.js",
   "/js/heist/page.js", "/js/heist/teaser.js", "/js/heist/web.js", "/js/heist/curves.js", "/js/heist/toymint.js", "/js/heist/cracker.js", "/js/heist/crack-worker.js", "/js/heist/crack.wasm",
   "/fonts/figtree-latin.woff2", "/fonts/figtree-latin-ext.woff2", "/fonts/geist-mono-latin.woff2",
   "/favicon.svg", "/manifest.webmanifest", "/icons/icon-192.png",

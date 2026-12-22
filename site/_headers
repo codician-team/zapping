@@ -51,6 +51,9 @@
 /poll/
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+/first/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 /cash/
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 

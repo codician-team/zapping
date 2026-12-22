@@ -13,10 +13,9 @@
 // then applies it without waiting for anything, so two requests never see each
 // other half done.
 
-import { DurableObject } from "cloudflare:workers";
-import { is32, checkStamp, merklePath, toB64, fromB64 } from "../site/js/core.js";
+import { is32, merklePath, toB64, fromB64 } from "../site/js/core.js";
 import { SLOTS, MIN_PEOPLE, MAX_PEOPLE, quorum, hostHash, passOf, ballotList, checkVote } from "../site/js/poll/ballot.js";
-import { json, fail, Refused, readBody, zkVerify } from "./common.js";
+import { json, fail, Refused, refusal, limit, readEnvelope, LiveObject, zkVerify, MAX_PROOF_BYTES, MAX_PROOF_TEXT, PROOF_HEADERS } from "./common.js";
 
 // Bits of work each action needs. A room's state carries them, and so does
 // the answer that a room does not exist yet, for whoever is about to make it.
@@ -27,14 +26,7 @@ const DAY = 86400;
 // Proofs are most of what is stored, and storage on
 // a free account is small, so two weeks is all a finished poll gets.
 const KEEP = { empty: 1, open: 7, closed: 14 };
-const MAX_SOCKETS = 300; // per room
 const PROOFS_PER_ANSWER = 16; // about 2.3 MB
-// A published proof never changes, so browsers may keep it as long as we do.
-const PROOF_HEADERS = { "content-type": "application/octet-stream", "cache-control": "public, max-age=1209600, immutable" };
-const MAX_BODY = 12288; // the largest is a question with 100 invitations, about 10 KB
-const MAX_PROOF_BYTES = 200000; // proofs are about 145 KB
-const MAX_PROOF_TEXT = Math.ceil((MAX_PROOF_BYTES * 4) / 3) + 4;
-const MAX_REQUEST = MAX_PROOF_TEXT + 2 * MAX_BODY + 1024;
 
 // Sealed text has one exact length: ballot.js pads a name to 128 bytes and a
 // question to 2048, an answer is 1, and AES-GCM adds a 12-byte nonce and a
@@ -46,18 +38,7 @@ function isSealed(text, what) {
   try { const b = fromB64(text); return b.length === size && toB64(b) === text; } catch { return false; }
 }
 
-const hangUp = (socket, ...why) => { try { socket.close(...why); } catch { /* closed already */ } };
 const NO_ROOM = "There is no room with that id.";
-
-function refusal(err) {
-  if (err instanceof Refused) return fail(err.status, err.message);
-  // A free account may do so much in a day; what Cloudflare says then names
-  // the limit. Nothing was changed.
-  if (/exceeded|limit|free tier/i.test(String(err && err.message))) return fail(503, "This server has used up its free allowance for today. It starts again at midnight UTC. Nothing you sent was counted.");
-  // Where it broke, without the message, which could quote a request.
-  console.error("room", String(err && err.stack).split("\n").filter((l) => /^\s+at /.test(l)).join("\n"));
-  return fail(500, "The room hit an internal error.");
-}
 
 // ---------------------------------------------------------------- the Worker's side
 // Everything that can be refused without the room is refused here, so junk
@@ -72,7 +53,7 @@ async function route(request, env) {
   const room = () => env.ROOM.get(env.ROOM.idFromName(id));
   if (request.method === "POST" && url.pathname === "/api/room") {
     await limit(env.ROOM_POSTS, request);
-    const { body, proof } = await readEnvelope(request, id);
+    const { body, proof } = await readEnvelope(request, id, STAMP_BITS);
     if (body.kind === "create") await limit(env.ROOM_CREATES, request);
     return room().act(id, body, proof);
   }
@@ -84,49 +65,8 @@ async function route(request, env) {
   return room().fetch(request);
 }
 
-// Stop one network address from taking everything. Cloudflare counts, for a
-// minute and in memory; we store and log nothing. Where there is no counter
-// or no address (your own copy, a test), nothing is limited.
-async function limit(counter, request) {
-  const who = network(request.headers.get("cf-connecting-ip") || "");
-  if (!counter || !who) return;
-  const { success } = await counter.limit({ key: who });
-  if (!success) throw new Refused(429, "Too many requests from your network in one minute. Wait a little and try again.");
-}
-// One IPv6 customer has at least a /64, so its first half is the address.
-function network(ip) {
-  if (!ip.includes(":")) return ip;
-  const [head, tail] = ip.split("::").map((part) => (part ? part.split(":") : []));
-  const gap = tail ? Array(Math.max(0, 8 - head.length - tail.length)).fill("0") : [];
-  return [...head, ...gap, ...(tail || [])].slice(0, 4).join(":");
-}
-
-// Read { body: <JSON text>, nonce, proof? } and check the stamp over the
-// body. The proof is bound to the body by what it signs instead.
-async function readEnvelope(request, id) {
-  const raw = await readBody(request, MAX_REQUEST);
-  let envelope, body;
-  try { envelope = JSON.parse(raw); } catch { throw new Refused(400, "The request is not JSON."); }
-  const text = envelope && envelope.body;
-  if (typeof text !== "string") throw new Refused(400, "Send { body: <JSON string>, nonce: <number> }.");
-  if (text.length > MAX_BODY) throw new Refused(413, "Request too large.");
-  try { body = JSON.parse(text); } catch { throw new Refused(400, "The body is not JSON."); }
-  if (!body || typeof body.kind !== "string" || !Object.hasOwn(STAMP_BITS, body.kind)) throw new Refused(400, "kind must be one of " + Object.keys(STAMP_BITS).join(", ") + ".");
-  if (body.room !== id) throw new Refused(400, "The body names another room.");
-  const bits = STAMP_BITS[body.kind];
-  if (!checkStamp(text, envelope.nonce, bits)) throw new Refused(400, "The stamp is missing or too weak. This request needs " + bits + " bits of work.");
-  return { body, proof: envelope.proof };
-}
-
 // ---------------------------------------------------------------- the room
-export class Room extends DurableObject {
-  constructor(ctx, env) {
-    super(ctx, env);
-    this.sql = ctx.storage.sql;
-    // answered without waking the room
-    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
-  }
-
+export class Room extends LiveObject {
   async fetch(request) {
     const url = new URL(request.url), path = url.pathname;
     try {
@@ -155,8 +95,6 @@ export class Room extends DurableObject {
   }
 
   // ------------------------------------------------------------ storage
-  // Tables are made with the room, not with the object, so asking for a room
-  // that does not exist stores nothing.
   createTables() {
     this.sql.exec(`CREATE TABLE room (host TEXT NOT NULL, pass TEXT NOT NULL, size INTEGER, started INTEGER NOT NULL, v INTEGER NOT NULL, expires INTEGER NOT NULL)`);
     this.sql.exec(`CREATE TABLE member (n INTEGER PRIMARY KEY, name TEXT NOT NULL, cms TEXT NOT NULL)`);
@@ -169,19 +107,6 @@ export class Room extends DurableObject {
     // to any moment of the last 30 days.)
     this.sql.exec(`CREATE TABLE vote (slot INTEGER NOT NULL, code TEXT NOT NULL, box TEXT NOT NULL, proof BLOB NOT NULL, PRIMARY KEY (slot, code)) WITHOUT ROWID`);
   }
-  // Only a room with invitations has this table: the hash of each one, and who
-  // is on the list with it. Votes never touch it, and it is kept in the order
-  // of the hashes, not the one they were made in.
-  addInvites(invites) {
-    this.sql.exec(`CREATE TABLE invite (hash TEXT PRIMARY KEY, n INTEGER) WITHOUT ROWID`);
-    for (const hash of invites) this.sql.exec(`INSERT INTO invite (hash, n) VALUES (?, NULL)`, hash);
-  }
-  hasTable(name) { return this.sql.exec(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`, name).toArray().length > 0; }
-  exists() { return this.hasTable("room"); }
-  // How many invitations there are and how many are used; never which.
-  invited() { return this.hasTable("invite") ? this.sql.exec(`SELECT COUNT(*) AS total, COUNT(n) AS used FROM invite`).one() : null; }
-  // One invitation, by the hash of its token.
-  invite(hash) { return (this.hasTable("invite") && this.sql.exec(`SELECT n FROM invite WHERE hash = ?`, hash).toArray()[0]) || null; }
   room() {
     if (!this.exists()) throw new Refused(404, NO_ROOM);
     return this.sql.exec(`SELECT host, pass, size, started, v, expires FROM room`).one();
@@ -222,34 +147,8 @@ export class Room extends DurableObject {
     if (!this.exists()) return;
     const due = this.room().expires * 1000;
     if (Date.now() < due) return this.ctx.storage.setAlarm(due);
-    await this.ctx.storage.deleteAll();
-    for (const socket of this.ctx.getWebSockets()) hangUp(socket, 1001, "This room has been deleted.");
+    await this.deleteRoom();
   }
-
-  // ------------------------------------------------------------ live
-  // Open pages hear of every change, so they need not ask. The sockets
-  // hibernate: a room where nothing happens runs nothing.
-  getLive() {
-    this.room();
-    if (this.ctx.getWebSockets().length >= MAX_SOCKETS) throw new Refused(503, "Too many pages are watching this room.");
-    const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server);
-    return new Response(null, { status: 101, webSocket: client });
-  }
-
-  // Called once a change is made. The runtime sends nothing before the change
-  // is safely stored. Nothing here may say more than GET /api/room does.
-  tell(message) {
-    const text = JSON.stringify(message);
-    for (const socket of this.ctx.getWebSockets()) {
-      try { socket.send(text); } catch { /* it has gone */ }
-    }
-  }
-
-  // Pages only listen. "ping" is answered before it gets here.
-  webSocketMessage(socket) { hangUp(socket, 1008, "This socket only sends."); }
-  webSocketClose(socket) { hangUp(socket); }
-  webSocketError(socket) { hangUp(socket); }
 
   // ------------------------------------------------------------ reading
   getRoom(url) {

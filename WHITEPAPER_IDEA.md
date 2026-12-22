@@ -2,7 +2,7 @@
 
 The Zapping project · zapp.ing
 
-**Version 1.4, 22 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.**
+**Version 1.5, 22 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.**
 
 ## Abstract
 
@@ -325,7 +325,7 @@ The keyless concept is 27 years old. We claim only the application to a Bitcoin 
 - History growth, and whether per-epoch proof aggregation is worth its complexity.
 - Hidden amounts, which need in-proof arithmetic and complicate the supply count.
 - A penalty for guardians that a neutral party can enforce. Bitcoin offers no such party, so the design relies on public identity, the supply cap and fault proofs.
-- Independent verifier implementations, so that one software bug cannot accept a false proof.
+- Independent verifier implementations, so that one software bug cannot accept a false proof. There is a second one now, written separately in plain JavaScript [34], and it found a case the first had accepted: proofs carrying extra data that was ignored. Both come from this project, so one written by somebody else is still missing.
 - Fee levels and stamp difficulty that deter abuse without burdening small payments.
 - Whether phone-class proving is fast enough for tap-to-pay.
 - The cost of the rescue proof in Section 9, which computes one or two foreign curves inside the circuit.
@@ -366,6 +366,8 @@ Anonymous group signals of this kind are not new. Semaphore made them practical,
 
 In a poll, an entry on the list belongs to that poll alone. Version 0.3 adds a second statement that lifts this limit, as a library for other applications. One identity goes on a list once, and gives a separate one-time code in every scope: the code is SHA256(s ‖ t), where s is derived from the secret and t from the name of the scope. Nobody can connect two codes without the secret. This is the shape Semaphore made familiar, here from SHA-256 alone. It uses a larger field and more queries than the spend proof, for 100 proven bits in the weakest step (about 99 with all steps added up, 89 without counting proof of work) and 128 conjectured. The price is a proof of about 295 KB. The mint and the polls do not use it yet. Its specification is public, with test vectors [33], and an independent implementation of the hashing in Python agrees with them. No person outside the project has reviewed either statement.
 
+The same ballots also serve the opposite purpose: names that are meant to be seen, but not one at a time. A group writes a statement and a number k. Everyone on the list publishes, next to their ballot, the hash of the one-time code that their signature would show, sealed together with their name under the key in the link; the hashes alone are then published once more, sorted. A signature is a proof with its code. The server takes it only if the hash of the code was published, says nothing until there are k, and then releases them together, and the group matches codes to names. So nobody can sign with a code that opens to nobody and expose the others. The server alone cannot name a signer, and neither can the members; the server and one member together can. The idea is not new [35][36], and stronger designs share the trust among several servers. What a single server, no account and nothing but hashes and AES can offer is written down with its limits [37].
+
 ## 17. Conclusion
 
 Ecash gives Bitcoin its strongest privacy and its quietest failure mode, and a federation gives it its strongest custody. A keyless federation removes the one secret whose loss is invisible, and with it the need for threshold cryptography in issuance. The price is larger messages, heavier wallets, computational privacy and large guardian signatures, and the reserves remain only as safe as Bitcoin's own keys. The idea is old; proof systems have only recently made it practical. Published benchmarks suggest it is fast enough. How small the proofs can be made, and at what security level, is the empirical question this project is designed to answer.
@@ -405,3 +407,7 @@ Ecash gives Bitcoin its strongest privacy and its quietest failure mode, and a f
 31. Zapping: [Anonymous polls](https://github.com/codician-team/zapping/blob/main/docs/POLLS.md). Protocol and limits, December 2026.
 32. Zapping: [Spend proof: measured results](https://github.com/codician-team/zapping/blob/main/prover/RESULTS.md). Parameters, measurements and the security calculation, December 2026.
 33. Zapping: [Membership proof specification](https://github.com/codician-team/zapping/blob/main/docs/MEMBERSHIP.md), December 2026.
+34. Zapping: [A second verifier](https://github.com/codician-team/zapping/blob/main/verifier/verify.js), December 2026.
+35. Breuer. [SeCritMass: threshold secret petitions](https://arxiv.org/abs/2408.01255). arXiv 2408.01255, 2024.
+36. Kuykendall, Krawczyk, Rabin. [Cryptography for #MeToo](https://petsymposium.org/popets/2019/popets-2019-0054.php). Proceedings on Privacy Enhancing Technologies, 2019(3).
+37. Zapping: [Nobody goes first](https://github.com/codician-team/zapping/blob/main/docs/FIRST.md). Protocol and limits, December 2026.

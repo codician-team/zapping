@@ -38,8 +38,10 @@ export class Ring {
     if (this.canvas.width !== size) this.canvas.width = this.canvas.height = size;
   }
 
-  // phase: "gather" (names hold ballots), "vote" (mixed), "result" (sorted)
-  set({ names, phase, voted = 0, tally = null, seal = null, me = -1 }) {
+  // phase: "gather" (names hold ballots), "vote" (mixed), "result" (sorted),
+  // "open" (ballots stay with their names; `signed` says which of them fill)
+  set({ names, phase, voted = 0, tally = null, seal = null, me = -1, signed = [], bare = false }) {
+    this.bare = bare; // nobody holds an envelope yet
     const n = names.length, first = !this.slips.length && !this.names.length;
     this.names = names; this.me = me; this.voted = voted;
     if (seal && seal !== this.seal) { this.seal = seal; this.rosette = bands(seal, 4); }
@@ -49,14 +51,16 @@ export class Ring {
       const a = this.angle(this.slips.length, n);
       this.slips.push({ a, r: this.still || (first && phase !== "gather") ? 0.5 : 1.5, spin: 0, fill: 0, ink: INK, seat: this.slips.length, born: performance.now() });
     }
-    if (phase !== this.phase || (phase !== "gather" && this.slips.some((s) => s.seat >= n))) {
-      if (phase !== "gather" && this.phase === "gather") this.mix();
-      if (phase === "gather") this.slips.forEach((s, i) => { s.seat = i; });
+    const home = (x) => x === "gather" || x === "open";
+    if (phase !== this.phase || (!home(phase) && this.slips.some((s) => s.seat >= n))) {
+      if (!home(phase) && home(this.phase)) this.mix();
+      if (home(phase)) this.slips.forEach((s, i) => { s.seat = i; });
       this.phase = phase;
     }
     // who fills in is picked by seat after mixing, so it is nobody's in particular
     const order = this.slips.slice().sort((x, y) => x.seat - y.seat);
-    if (phase === "result" && tally) {
+    if (phase === "open") order.forEach((s, i) => { s.on = signed[i] ? 1 : 0; s.ink = INKS[1]; });
+    else if (phase === "result" && tally) {
       const inks = []; tally.forEach((c, k) => { for (let i = 0; i < c; i++) inks.push(INKS[k % INKS.length]); });
       // they line up by answer from a random place on, for the same reason
       order.forEach((s, i) => { const k = (i + this.from) % n; s.on = k < inks.length ? 1 : 0; s.ink = inks[k] || INK; });
@@ -75,7 +79,7 @@ export class Ring {
     const { ctx, h, dpr } = this, n = this.names.length, t = this.still ? 0 : now / 1000;
     if (!h) return;
     ctx.setTransform(1, 0, 0, 1, h, h); ctx.clearRect(-h, -h, this.size, this.size);
-    const apart = this.phase === "gather" ? 0 : 1;
+    const apart = this.phase === "gather" || this.phase === "open" ? 0 : 1;
     this.mixed += (apart - this.mixed) * (this.still ? 1 : 1 - Math.exp(-dt * 2.4));
 
     // two fine rules and the list's rosette
@@ -116,6 +120,7 @@ export class Ring {
   }
 
   slip(s, size, t, wave) {
+    if (this.bare) { const { ctx, h, dpr } = this; ctx.fillStyle = LIFT; ctx.strokeStyle = INK; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(Math.cos(s.a) * s.r * h, Math.sin(s.a) * s.r * h, size * 0.2, 0, TAU); ctx.fill(); ctx.stroke(); return; }
     const { ctx, h, dpr } = this, w = size * 1.42, q = size, bob = this.still || this.phase !== "gather" ? 0 : Math.sin(t * 1.3 + s.seat * 1.7) * 0.004 * h;
     ctx.save();
     ctx.translate(Math.cos(s.a) * s.r * h, Math.sin(s.a) * s.r * h + bob);

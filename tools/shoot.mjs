@@ -30,8 +30,10 @@ const PHONE_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (K
 const SHOTS = [
   ["banner", "/press/banner.html", 1280, 640, 1, false, 1500, "site/press", false],
   ["polls", "/press/polls.html", 1280, 640, 1, false, 2500, "site/press", false],
+  ["first", "/press/first.html", 1280, 640, 1, false, 2500, "site/press", false],
   ["heist", "/press/heist.html", 1280, 640, 1, false, 9000, "site/press", false],
   ["polls-desktop", "/", 1440, 900, 1, false, 2500, "docs/images", true],
+  ["first-desktop", "/first/", 1440, 900, 1, false, 2500, "docs/images", true],
   ["home-desktop", "/cash/", 1440, 900, 1, false, 2500, "docs/images", true],
   ["wallet-desktop", "/play/", 1440, 900, 1, false, 2500, "docs/images", true],
   ["use-cases-desktop", "/use-cases/", 1440, 900, 1, false, 2500, "docs/images", true],

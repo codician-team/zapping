@@ -29,7 +29,8 @@ import {
 } from "../site/js/core.js";
 import { json, fail, Refused, readBody, zkVerify } from "./common.js";
 import { Room, toRoom } from "./room.js";
-export { Room }; // anonymous polls: worker/room.js
+import { Signing, toSigning } from "./first.js";
+export { Room, Signing }; // anonymous polls: worker/room.js; nobody goes first: worker/first.js
 
 const EPOCH = "mutinynet-1";
 const SUPPLY_CAP = 2 ** 24; // most sats that may be outstanding
@@ -92,6 +93,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/ln" && request.method === "GET") return lnStatus(env);
     if (url.pathname === "/api/room" || url.pathname.startsWith("/api/room/")) return toRoom(request, env);
+    if (url.pathname === "/api/first" || url.pathname.startsWith("/api/first/")) return toSigning(request, env);
     if (url.pathname.startsWith("/api/")) {
       const stub = env.MINT.get(env.MINT.idFromName(EPOCH));
       return stub.fetch(request);

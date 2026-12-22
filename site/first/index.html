@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nobody goes first · Zapping</title>
+<meta name="description" content="Sign something together. The names stay sealed until enough of you have signed, then they all open at once. No account. Open source.">
+<meta name="theme-color" content="#e9e7f2">
+<link rel="canonical" href="https://zapp.ing/first/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Zapping, summarised for language models">
+<meta property="og:site_name" content="Zapping">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://zapp.ing/first/">
+<meta property="og:title" content="Nobody goes first · Zapping">
+<meta property="og:description" content="Sign something together. The names stay sealed until enough of you have signed, then they all open at once. No account. Open source.">
+<meta property="og:image" content="https://zapp.ing/press/first.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Nobody goes first. A ring of names, each with a sealed envelope.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Nobody goes first · Zapping">
+<meta name="twitter:description" content="Sign something together. The names stay sealed until enough of you have signed, then they all open at once. No account. Open source.">
+<meta name="twitter:image" content="https://zapp.ing/press/first.png">
+<meta name="twitter:image:alt" content="Nobody goes first. A ring of names, each with a sealed envelope.">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/icons/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zapping">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/zap.css">
+<link rel="stylesheet" href="/css/poll.css">
+<link rel="stylesheet" href="/css/first.css">
+</head>
+<body>
+<div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Zapping, home">Zapping<i></i></a>
+  <nav aria-label="Main">
+    <a href="/">Polls</a>
+    <a href="/first/" aria-current="page">Sign together</a>
+    <a href="/#how">How it works</a>
+    <a href="/cash/">Cash</a>
+    <a href="/play/">Wallet</a>
+    <a href="/audit/">Audit</a>
+    <a href="/paper/">Whitepaper</a>
+    <a class="gh" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener" title="Source code on GitHub"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+  </nav>
+</header>
+
+<main id="landing">
+  <div class="band pollhero">
+    <div class="stack in">
+      <h1 class="display">Nobody goes <em>first.</em></h1>
+      <p class="lede">Everyone thinks it and nobody says it? Sign it together. The names stay sealed until enough of you have signed, then they all open at once.</p>
+      <form class="askcard askform" id="write" aria-label="Write something to sign"></form>
+      <div class="stack" id="earlier" hidden><p class="serial">On this device</p><div class="row" id="earlierlist"></div></div>
+    </div>
+    <div class="ringside" style="position: static;">
+      <p class="lede" id="demoq" style="text-align: center; min-height: 2.6em;">&nbsp;</p>
+      <div class="ring"><canvas id="demoring" role="img" aria-label="An example: people sign one by one and nothing shows, until enough have signed and all their names light up together"></canvas><div class="ring-core"><span class="numeral" id="demonum">5</span><span id="demowords">are needed</span></div></div>
+      <a class="btn ghost" href="/first/#practice">Try it with seven pretend friends</a>
+    </div>
+  </div>
+
+  <section>
+    <div class="stack" style="gap: clamp(26px, 4vw, 48px);">
+      <h2 class="h2">Until enough have signed, <em>nobody knows.</em></h2>
+      <div class="who">
+        <div><h3 class="h3">Your group</h3><p>Can read the statement and the list of people. Cannot see who has signed, or how many. That includes whoever wrote it.</p></div>
+        <div><h3 class="h3">Our server</h3><p>Holds the signatures as one-time codes without names. It can count them, and sees when and from which address each came. It cannot read the names, or the statement.</p></div>
+        <div class="both"><h3 class="h3">Both together</h3><p>Could match them. If we worked with someone in your group, we could learn who signed early. If that worries you, let somebody outside the group run a copy.</p></div>
+      </div>
+      <p class="prose">If too few sign before the deadline, we delete the signatures. Nobody is told who signed, or how many did.</p>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section id="how">
+    <div class="stack" style="gap: clamp(26px, 4vw, 48px);">
+      <h2 class="h2">How it <em>works.</em></h2>
+      <ul class="steps">
+        <li><h3 class="h3">Write</h3><p>One statement, how many must sign, and a deadline. None of it can be changed afterwards.</p></li>
+        <li><h3 class="h3">Gather</h3><p>Send the link. People add their names to a list. Being on the list does not mean that you agree.</p></li>
+        <li><h3 class="h3">Sign, or don’t</h3><p>The list closes, and everybody decides alone. Once your choice has arrived, your screen looks the same whichever it was.</p></li>
+        <li><h3 class="h3">Open</h3><p>When enough have signed, all their names open in the same moment. After that, the others can add theirs openly.</p></li>
+      </ul>
+      <p class="prose">Nobody can sign with nonsense to expose the others: before anyone signs, your device checks that every signature that counts will open to a name on the list.</p>
+    </div>
+  </section>
+
+  <div class="perf" aria-hidden="true"></div>
+
+  <section id="questions">
+    <div class="grid2">
+      <h2 class="h2">Before you <em>sign.</em></h2>
+      <ul class="plain">
+        <li><b>Can I change my mind?</b><span>No. A signature cannot be taken back, because then somebody could be left standing there alone. If you chose not to sign, you can still add your name once it has opened.</span></li>
+        <li><b>Who sees my name if it opens?</b><span>Everyone who has the link, on the list or not, and they can show it to anybody. Look at the list before you sign: is somebody on it who should not see this? The others may just not have got to it yet, so they can still add their names, openly.</span></li>
+        <li><b>Can somebody fake the others to expose me?</b><span>Yes, and no program can prevent it. Whoever wrote this can put in a false entry, also under a name you know. So ask people yourself whether they are on the list. If whoever wrote this takes somebody off the list, your page tells you.</span></li>
+        <li><b>Can the office network see that I signed?</b><span>It can see that you opened this site and sent something. Signing and pressing “I won’t sign” send the same amount. If you do neither, it sees that nothing was sent.</span></li>
+        <li><b>Are the signatures really deleted?</b><span>We delete them at the deadline, and you have to take our word for it. Our host can restore a database for up to 30 days. Without the link, what is in it has no names.</span></li>
+        <li><b>Is this idea new?</b><span>No. <a href="https://spartacus.app" target="_blank" rel="noopener">Spartacus</a> and others came before, and <a href="https://arxiv.org/abs/2408.01255" target="_blank" rel="noopener">research</a> has studied it. Here there is no account, and our server alone cannot read the names. <a href="https://github.com/codician-team/zapping/blob/main/docs/FIRST.md" target="_blank" rel="noopener">The protocol</a> says exactly what holds and what does not.</span></li>
+        <li><b>What should I not use it for?</b><span>Anything where being named too early could cost you your job or put you in danger, or where the law says you may not act together. It is for letters where going first would be awkward. Nobody outside the project has reviewed the code yet.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<main id="room" hidden>
+  <div class="band pollgrid">
+    <div class="stack">
+      <p class="serial" id="kicker">Nobody goes first</p>
+      <h1 class="statement" id="statement" dir="auto">Opening it</h1>
+      <p class="terms" id="terms"></p>
+      <div id="status" role="status" tabindex="-1"><p id="lead"></p><p id="say"></p></div>
+      <form class="joinform" id="joinform" hidden>
+        <label class="serial" for="name">Your name, as the group knows you</label>
+        <input id="name" autocomplete="given-name" dir="auto" required>
+        <button class="btn" type="submit">Join the list</button>
+        <p class="formnote" id="forwhom" hidden></p>
+      </form>
+      <p class="formnote changes" id="changes" hidden></p>
+      <div class="onlist" id="onlist" hidden><p class="serial" id="onlisthead"></p><p id="onlistnames"></p></div>
+      <div class="row" id="choice" hidden><button class="btn" id="sign">Sign it</button><button class="btn ghost" id="decline">I won’t sign</button></div>
+      <div class="panel lift sure" id="sure" role="group" aria-labelledby="surewords" hidden><p id="surewords"></p><div class="row"><button class="btn" id="yes">Yes</button><button class="btn ghost" id="no">Go back</button></div></div>
+      <div class="row" id="resendrow" hidden><button class="btn" id="resend">Send it again</button></div>
+      <div class="row" id="leaverow" hidden><button class="plus" id="leave">Take me off the list</button></div>
+      <p class="formnote" id="more" hidden><a href="/first/#questions" target="_blank" rel="noopener">What happens to my name?</a></p>
+      <ul class="signers" id="signers" aria-label="The people who signed" hidden></ul>
+      <div class="row" id="letterrow" hidden><button class="btn ghost" id="letter">Copy it with the names</button></div>
+      <div class="row" id="addrow" hidden><button class="btn" id="add">Add my name too</button></div>
+      <div class="hostbar panel lift" id="hostbar" hidden>
+        <p id="hostnote"></p>
+        <div class="row" id="sweeprow" hidden><button class="btn ghost" id="sweep">Take off what cannot be read</button></div>
+        <div class="row"><button class="btn" id="closelist">Close the list</button><button class="btn" id="closefinal" hidden>Close it for good</button><button class="btn ghost" id="unlock" hidden>Open it again</button><button class="btn" id="remind" hidden>Copy a reminder</button></div>
+      </div>
+      <div class="sharebox panel" id="invitebox" hidden>
+        <p class="serial">A link for each person</p>
+        <ul id="invites"></ul>
+        <p class="formnote">Each link is for that one name, and for one place on the list. You can see who has joined, but never who has signed.</p>
+      </div>
+      <div class="sharebox panel" id="sharebox" hidden>
+        <p class="serial">The link for your group</p>
+        <input id="link" readonly aria-label="The link">
+        <div class="row"><button class="btn ghost" id="copy">Copy the link</button><button class="btn ghost" id="sendlink" hidden>Share</button></div>
+        <details id="qr"><summary>Show a code to scan</summary><div class="qrbox" id="qrbox"></div></details>
+        <p class="formnote">Send it only to people who may read this. We cannot read it: the part after the # never reaches us.</p>
+      </div>
+      <div class="row" id="fresh" hidden><a class="btn" href="/first/" id="freshlink">Write a new one</a></div>
+    </div>
+    <div class="ringside">
+      <div class="ring" title="The rosette is drawn from the hash of the list. Everyone here should see the same one."><canvas id="ring" role="img" aria-label="The people on the list"></canvas><div class="ring-core"><span class="numeral" id="corenum">0</span><span id="corewords"></span></div></div>
+      <ul id="people" aria-label="People on the list"></ul>
+    </div>
+  </div>
+  <section id="proofs" hidden>
+    <div class="proofsgrid">
+      <div class="stack"><p class="serial">Checked on this device</p><h2 class="h2">Do not trust us. <em>Check.</em></h2><ul id="prooflist"></ul></div>
+      <div class="stack"><h2 class="h2">Something nobody says <em>out loud?</em></h2><p>No account and nothing to install. Write one sentence and send one link.</p><div class="row"><a class="btn" href="/first/" id="ownlink">Write your own</a><a class="btn ghost" href="/">Or ask an anonymous poll</a></div></div>
+    </div>
+  </section>
+</main>
+
+
+<footer class="foot">
+  <div class="row">
+    <p class="serial">Open-source software · MIT · offered as is · <a href="/legal/">no warranty</a></p>
+    <p class="serial"><a href="/">Polls</a> · <a href="/cash/">Cash</a> · <a href="/use-cases/">Use cases</a> · <a href="/paper/">Whitepaper</a> · <a href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">GitHub</a></p>
+  </div>
+</footer>
+
+<script type="module">
+import { start } from "/js/first/page.js";
+start();
+</script>
+</body>
+</html>

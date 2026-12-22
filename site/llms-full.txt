@@ -11,6 +11,13 @@ Key facts about polls:
 - As a library: `import { identity, prove, verify } from "zapping"` proves membership of a public list without revealing which entry. One identity works in any number of scopes, with an unconnected one-time code in each, as in Semaphore, but from SHA-256 alone: no trusted setup and no elliptic curves. A proof is about 295 KB, with 100 bits of proven soundness for the weakest step (counting 24 bits of proof of work); it cannot be checked by a smart contract. No outside review. Guide: https://github.com/codician-team/zapping/blob/main/lib/README.md. Specification: https://github.com/codician-team/zapping/blob/main/docs/MEMBERSHIP.md
 - Protocol: https://github.com/codician-team/zapping/blob/main/docs/POLLS.md
 
+Key facts about "Nobody goes first" (https://zapp.ing/first/):
+
+- A group signs a statement together. The names stay sealed until a chosen number of people (3 to 100) have signed, then they open at once. After that the others can add their names openly. If too few sign before the deadline (up to a week), the signatures are deleted and nobody is told who signed or how many did.
+- Before it opens, the group (whoever wrote it included) cannot see who has signed or how many; the server alone sees one-time codes and a count, but no names and not the statement. The server together with anybody who has the link can read the names early. No account.
+- The idea is not new (Spartacus, SeCritMass and others). No outside review. Not for situations where being named too early could cost somebody their job or put them in danger.
+- Protocol: https://github.com/codician-team/zapping/blob/main/docs/FIRST.md
+
 Key facts about the cash:
 
 - No issuing key. Nothing secret exists that could make new tokens, so breaking elliptic curves, by a quantum computer or by new mathematics, does not let anyone forge them. Token soundness rests on SHA-256 alone. The bitcoin a mint holds stays under Bitcoin's own cryptography until Bitcoin itself upgrades.
@@ -22,7 +29,7 @@ Key facts about the cash:
 - Status (December 2026): the mint (epoch "mutinynet-1"), wallet, installable app, eight use cases, embeddable tip widgets, public audit and zero-knowledge spends are live on test sats. Lightning pay-in and pay-out are live on Mutinynet through the mint's own LDK-based node: pay in from any Lightning wallet, pay out to any Mutinynet invoice. The federation of several guardians is designed in the whitepaper, not built. Nobody outside the project has reviewed the code yet.
 - Not a financial service. Zapping is open-source software offered as is: no custody, no warranty, test sats with no value. Do not use it with real money.
 
-This file is the full text for language models, built by `tools/build_llms.py` from the repository on 2026-12-22. The short index is https://zapp.ing/llms.txt. Every page quoted here lives at https://zapp.ing/; if this file and the site disagree, the site is newer.
+This file is the full text for language models, built by `tools/build_llms.py` from the repository on 2026-12-23. The short index is https://zapp.ing/llms.txt. Every page quoted here lives at https://zapp.ing/; if this file and the site disagree, the site is newer.
 
 ## Contents
 
@@ -192,6 +199,10 @@ Ask your group anything. Everyone on the list gets one vote, anyone can recount 
 
 here
 
+##### Everyone thinks it. Nobody goes first.
+
+Sometimes you want the names to count. Write one sentence and say how many must sign. The names stay sealed until then, and open all at once. If too few sign, we delete the signatures and tell nobody who signed.
+
 ##### What you see. What we see.
 
 ###### Your group: Do we cancel the Monday meeting?
@@ -262,6 +273,60 @@ There is no trusted setup, no elliptic curve and nothing to pay. It is MIT-licen
 ##### The same proof is money.
 
 Zapping began as private cash for Bitcoin: a mint with no secret key to steal, where a note is an entry on a public list and spending it is the proof you just read about. It runs on a Bitcoin test network, with a wallet, tip buttons and a public audit.
+
+### Nobody goes first: https://zapp.ing/first/
+
+#### Nobody goes first.
+
+Everyone thinks it and nobody says it? Sign it together. The names stay sealed until enough of you have signed, then they all open at once.
+
+are needed
+
+##### Until enough have signed, nobody knows.
+
+###### Your group
+
+Can read the statement and the list of people. Cannot see who has signed, or how many. That includes whoever wrote it.
+
+###### Our server
+
+Holds the signatures as one-time codes without names. It can count them, and sees when and from which address each came. It cannot read the names, or the statement.
+
+###### Both together
+
+Could match them. If we worked with someone in your group, we could learn who signed early. If that worries you, let somebody outside the group run a copy.
+
+If too few sign before the deadline, we delete the signatures. Nobody is told who signed, or how many did.
+
+##### How it works.
+
+###### Write
+
+One statement, how many must sign, and a deadline. None of it can be changed afterwards.
+
+###### Gather
+
+Send the link. People add their names to a list. Being on the list does not mean that you agree.
+
+###### Sign, or don’t
+
+The list closes, and everybody decides alone. Once your choice has arrived, your screen looks the same whichever it was.
+
+###### Open
+
+When enough have signed, all their names open in the same moment. After that, the others can add theirs openly.
+
+Nobody can sign with nonsense to expose the others: before anyone signs, your device checks that every signature that counts will open to a name on the list.
+
+##### Before you sign.
+
+- **Can I change my mind?** No. A signature cannot be taken back, because then somebody could be left standing there alone. If you chose not to sign, you can still add your name once it has opened.
+- **Who sees my name if it opens?** Everyone who has the link, on the list or not, and they can show it to anybody. Look at the list before you sign: is somebody on it who should not see this? The others may just not have got to it yet, so they can still add their names, openly.
+- **Can somebody fake the others to expose me?** Yes, and no program can prevent it. Whoever wrote this can put in a false entry, also under a name you know. So ask people yourself whether they are on the list. If whoever wrote this takes somebody off the list, your page tells you.
+- **Can the office network see that I signed?** It can see that you opened this site and sent something. Signing and pressing “I won’t sign” send the same amount. If you do neither, it sees that nothing was sent.
+- **Are the signatures really deleted?** We delete them at the deadline, and you have to take our word for it. Our host can restore a database for up to 30 days. Without the link, what is in it has no names.
+- **Is this idea new?** No. [Spartacus](https://spartacus.app) and others came before, and [research](https://arxiv.org/abs/2408.01255) has studied it. Here there is no account, and our server alone cannot read the names. [The protocol](https://github.com/codician-team/zapping/blob/main/docs/FIRST.md) says exactly what holds and what does not.
+- **What should I not use it for?** Anything where being named too early could cost you your job or put you in danger, or where the law says you may not act together. It is for letters where going first would be awkward. Nobody outside the project has reviewed the code yet.
 
 ### Keyless ecash: https://zapp.ing/cash/
 
@@ -638,6 +703,7 @@ Every `POST` is `{ "body": "<JSON text>", "nonce": n }` with a SHA-256 proof-of-
 
 - `GET /api/ln`: The mint's Lightning node, in its own words: network, node id, channels, balances, and whether its outbound liquidity covers the supply. A self-report, not a proof of reserves.
 - `GET /api/room`: Anonymous polls: one room per group, with its own interface, described in docs/POLLS.md.
+- `GET /api/first`: Nobody goes first: one room per statement, with its own interface, described in docs/FIRST.md.
 - `GET /api/state`: The mint now: tree sizes and roots per denomination, supply and cap, rules and limits, the mint's clock, the seal (one hash over every root) and the latest transactions.
 - `GET /api/leaves`: The commitments in one denomination's tree, in order: `?d=4&from=0&limit=5000`.
 - `GET /api/log`: The ordered public transaction log, for replay: `?from=1&limit=500`.
@@ -782,7 +848,7 @@ From https://zapp.ing/paper/ (PDF: https://zapp.ing/Zapping-Whitepaper.pdf).
 
 The Zapping project · zapp.ing
 
-**Version 1.4, 22 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.**
+**Version 1.5, 22 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.**
 
 #### Abstract
 
@@ -1105,7 +1171,7 @@ The keyless concept is 27 years old. We claim only the application to a Bitcoin 
 - History growth, and whether per-epoch proof aggregation is worth its complexity.
 - Hidden amounts, which need in-proof arithmetic and complicate the supply count.
 - A penalty for guardians that a neutral party can enforce. Bitcoin offers no such party, so the design relies on public identity, the supply cap and fault proofs.
-- Independent verifier implementations, so that one software bug cannot accept a false proof.
+- Independent verifier implementations, so that one software bug cannot accept a false proof. There is a second one now, written separately in plain JavaScript [34], and it found a case the first had accepted: proofs carrying extra data that was ignored. Both come from this project, so one written by somebody else is still missing.
 - Fee levels and stamp difficulty that deter abuse without burdening small payments.
 - Whether phone-class proving is fast enough for tap-to-pay.
 - The cost of the rescue proof in Section 9, which computes one or two foreign curves inside the circuit.
@@ -1146,6 +1212,8 @@ Anonymous group signals of this kind are not new. Semaphore made them practical,
 
 In a poll, an entry on the list belongs to that poll alone. Version 0.3 adds a second statement that lifts this limit, as a library for other applications. One identity goes on a list once, and gives a separate one-time code in every scope: the code is SHA256(s ‖ t), where s is derived from the secret and t from the name of the scope. Nobody can connect two codes without the secret. This is the shape Semaphore made familiar, here from SHA-256 alone. It uses a larger field and more queries than the spend proof, for 100 proven bits in the weakest step (about 99 with all steps added up, 89 without counting proof of work) and 128 conjectured. The price is a proof of about 295 KB. The mint and the polls do not use it yet. Its specification is public, with test vectors [33], and an independent implementation of the hashing in Python agrees with them. No person outside the project has reviewed either statement.
 
+The same ballots also serve the opposite purpose: names that are meant to be seen, but not one at a time. A group writes a statement and a number k. Everyone on the list publishes, next to their ballot, the hash of the one-time code that their signature would show, sealed together with their name under the key in the link; the hashes alone are then published once more, sorted. A signature is a proof with its code. The server takes it only if the hash of the code was published, says nothing until there are k, and then releases them together, and the group matches codes to names. So nobody can sign with a code that opens to nobody and expose the others. The server alone cannot name a signer, and neither can the members; the server and one member together can. The idea is not new [35][36], and stronger designs share the trust among several servers. What a single server, no account and nothing but hashes and AES can offer is written down with its limits [37].
+
 #### 17. Conclusion
 
 Ecash gives Bitcoin its strongest privacy and its quietest failure mode, and a federation gives it its strongest custody. A keyless federation removes the one secret whose loss is invisible, and with it the need for threshold cryptography in issuance. The price is larger messages, heavier wallets, computational privacy and large guardian signatures, and the reserves remain only as safe as Bitcoin's own keys. The idea is old; proof systems have only recently made it practical. Published benchmarks suggest it is fast enough. How small the proofs can be made, and at what security level, is the empirical question this project is designed to answer.
@@ -1185,6 +1253,10 @@ Ecash gives Bitcoin its strongest privacy and its quietest failure mode, and a f
 31. Zapping: [Anonymous polls](https://github.com/codician-team/zapping/blob/main/docs/POLLS.md). Protocol and limits, December 2026.
 32. Zapping: [Spend proof: measured results](https://github.com/codician-team/zapping/blob/main/prover/RESULTS.md). Parameters, measurements and the security calculation, December 2026.
 33. Zapping: [Membership proof specification](https://github.com/codician-team/zapping/blob/main/docs/MEMBERSHIP.md), December 2026.
+34. Zapping: [A second verifier](https://github.com/codician-team/zapping/blob/main/verifier/verify.js), December 2026.
+35. Breuer. [SeCritMass: threshold secret petitions](https://arxiv.org/abs/2408.01255). arXiv 2408.01255, 2024.
+36. Kuykendall, Krawczyk, Rabin. [Cryptography for #MeToo](https://petsymposium.org/popets/2019/popets-2019-0054.php). Proceedings on Privacy Enhancing Technologies, 2019(3).
+37. Zapping: [Nobody goes first](https://github.com/codician-team/zapping/blob/main/docs/FIRST.md). Protocol and limits, December 2026.
 
 ## Prover survey (full text)
 

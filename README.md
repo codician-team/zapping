@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://zapp.ing"><b>Make a poll</b></a> ·
   <a href="https://zapp.ing/poll/#practice">Try it with seven pretend friends</a> ·
+  <a href="https://zapp.ing/first/">Sign something together</a> ·
   <a href="docs/POLLS.md">How it works</a> ·
   <a href="#prove-you-are-on-a-list">Use the library</a>
 </p>
@@ -54,6 +55,19 @@ It is for teams, clubs and Friday nights, not for elections.
 **How strong is the proof?** A vote has about 104 bits of soundness under the usual conjecture for proofs of this kind, and about 59 bits proven, counting proof of work ([the calculation](prover/RESULTS.md)). The library below has 128 and about 100. Nobody outside the project has reviewed either.
 
 Everything it does not protect against is in [the protocol](docs/POLLS.md#what-it-does-not-protect-against).
+
+## Nobody goes first
+
+Sometimes you want the names to count, but nobody wants to be the first to sign. [Write one sentence](https://zapp.ing/first/) and say how many must sign it. The names stay sealed until then, and open all at once. If too few sign in time, the signatures are deleted.
+
+<p align="center"><a href="https://zapp.ing/first/"><img src="docs/images/first.webp" alt="Four phones side by side. Ayşe writes that the March deadline is not realistic and needs three signatures. Two people sign and nothing changes on any phone. When the third signs, three names open on all four phones at once." width="100%"></a></p>
+
+- **Your group can't see who has signed,** or how many. That includes whoever wrote it.
+- **Our server can't see who.** It counts one-time codes without names and sees when and from where each came, but cannot read the names or the statement.
+- **The two together could.** If we worked with somebody in your group, we could match them. That is the limit of this design, and [stronger ones exist](docs/FIRST.md#prior-work) that need several servers.
+- **Nobody can sign with nonsense** to expose the others: every device checks beforehand that a signature which counts will open to a name. Whoever wrote it can still put false people on the list, so ask each other.
+
+The idea is not ours: [Spartacus](https://spartacus.app) and others came before. Here there is no account, and whoever runs the server cannot read the names alone. [The protocol](docs/FIRST.md) says what holds and what does not. It is for letters where going first would be awkward, not for those where it could cost somebody their job. [Try it with seven pretend friends](https://zapp.ing/first/#practice).
 
 ## Prove you are on a list
 

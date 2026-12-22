@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nobody goes first, link preview</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/css/zap.css">
+<link rel="stylesheet" href="/css/poll.css">
+<style>
+  /* The link preview of /first/ and of everything signed there, 1280 x 640. */
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body { padding: 0; }
+  .card { position: relative; width: 1280px; height: 640px; display: grid; grid-template-columns: 1fr 620px; align-items: center; padding: 0 10px 0 92px; }
+  .bthread { position: absolute; inset: 0 auto 0 0; width: 26px; background: var(--foil); background-size: 100% 300%; }
+  .words { display: grid; gap: 30px; }
+  .words h1 { font: 750 96px/0.98 var(--font); letter-spacing: -0.045em; }
+  .words h1 em { font-style: normal; color: var(--accent); }
+  .words p { font: 400 30px/1.28 var(--font); max-width: 500px; color: var(--ink-soft); }
+  .words .url { font: 700 22px/1 var(--font); }
+  .ring { width: 610px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="bthread"></div>
+  <div class="words">
+    <h1>Nobody goes <em>first.</em></h1>
+    <p>Sign it together. The names stay sealed until enough of you have.</p>
+    <span class="url">zapp.ing</span>
+  </div>
+  <div class="ring"><canvas id="ring"></canvas><div class="ring-core"><span class="numeral">5</span><span>signed</span></div></div>
+</div>
+<script type="module">
+import { Ring } from "/js/poll/ring.js";
+const ring = new Ring(document.getElementById("ring"));
+ring.set({ names: ["Ayşe", "Ben", "Chloé", "Deniz", "Emeka", "Freya", "Goran", "Hana"], phase: "open", signed: [1, 1, 0, 1, 1, 0, 1, 0], seal: "8f1d0c77a35b2e94c6e0719ad2435fb8617ce0943ad5f2b81e6c7d904a35b1c2" });
+</script>
+</body>
+</html>

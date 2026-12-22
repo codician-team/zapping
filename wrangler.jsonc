@@ -19,15 +19,18 @@
   "durable_objects": {
     "bindings": [
       { "name": "MINT", "class_name": "Mint" },
-      { "name": "ROOM", "class_name": "Room" } // anonymous polls, one object per room
+      { "name": "ROOM", "class_name": "Room" }, // anonymous polls, one object per room
+      { "name": "SIGNING", "class_name": "Signing" } // nobody goes first, one object per statement
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Mint"] },
-    { "tag": "v2", "new_sqlite_classes": ["Room"] }
+    { "tag": "v2", "new_sqlite_classes": ["Room"] },
+    { "tag": "v3", "new_sqlite_classes": ["Signing"] }
   ],
-  // Polls: how much one network address may do in 60 seconds. Counted by
-  // Cloudflare, in memory; see limit() in worker/room.js.
+  // Polls and "nobody goes first", together: how much one network address may
+  // do in 60 seconds. Counted by Cloudflare, in memory; see limit() in
+  // worker/common.js.
   "ratelimits": [
     { "name": "ROOM_CREATES", "namespace_id": "730101", "simple": { "limit": 20, "period": 60 } },
     { "name": "ROOM_POSTS", "namespace_id": "730102", "simple": { "limit": 240, "period": 60 } },
@@ -36,6 +39,6 @@
   // www.zapp.ing is served by the small redirect Worker in www/.
   "routes": [{ "pattern": "zapp.ing", "custom_domain": true }],
   // Errors are kept, but not a record of every request: that would hold the
-  // time and network address of each vote.
+  // time and network address of each vote and each signature.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }
