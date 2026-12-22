@@ -16,7 +16,6 @@
 //! | challenge field | BabyBear^4 | BabyBear^5 |
 //! | FRI queries | 30 | 64 |
 //! | random codewords | 4 | 5 |
-//! | a proof with a length written in too many bytes | read as if it were short | refused |
 //!
 //! The statement is a type parameter, so the compiler keeps the two apart.
 
@@ -60,9 +59,6 @@ pub trait Statement: Copy + Debug + Default + Send + Sync + 'static {
     const NUM_QUERIES: usize;
     /// Random codewords per committed matrix, at least the degree of `Challenge`.
     const NUM_RANDOM_CODEWORDS: usize;
-    /// Whether a proof must be the one encoding of what it says. The decoder also reads
-    /// lengths written with needless extra bytes.
-    const ONE_ENCODING: bool;
 
     /// The sixteen message words of slot 0, in order, each with the constraint family
     /// that pins it. `s` is the secret carried through the whole trace.
@@ -97,9 +93,6 @@ impl Statement for Spend {
     type Challenge = config::Challenge;
     const NUM_QUERIES: usize = config::NUM_QUERIES;
     const NUM_RANDOM_CODEWORDS: usize = config::NUM_RANDOM_CODEWORDS;
-    // The mint's verifier was built without this check. Nullifiers, not proofs, are what it
-    // remembers, so a second encoding of a proof gains nobody anything.
-    const ONE_ENCODING: bool = false;
 
     /// `"zap/null" || s`, padded: 40 bytes.
     fn code_block<E: PrimeCharacteristicRing>(s: &[Word<E>; 8], _pv: &[E]) -> [(u32, Word<E>); 16] {
@@ -147,7 +140,6 @@ impl Statement for Member {
     type Challenge = config::MemberChallenge;
     const NUM_QUERIES: usize = config::MEMBER_NUM_QUERIES;
     const NUM_RANDOM_CODEWORDS: usize = config::MEMBER_NUM_RANDOM_CODEWORDS;
-    const ONE_ENCODING: bool = true;
 
     /// `s || t`, padded: 52 bytes.
     fn code_block<E: PrimeCharacteristicRing>(s: &[Word<E>; 8], pv: &[E]) -> [(u32, Word<E>); 16] {

@@ -1,16 +1,18 @@
 // The audit: download the mint's whole log and work everything out again.
 //
 // The checks are those of the audit page (site/js/audit.js) with the same
-// rules file (site/js/core.js) and the same proof verifier (site/zk). All of
-// them ship with this package: nothing the mint sends is ever run.
+// rules file (site/js/core.js) and the same proof verifier (site/zk), and
+// then every proof once more with a second verifier (verifier/verify.js).
+// All of them ship with this package: nothing the mint sends is ever run.
 //
-// Exit codes: 0 everything adds up, 1 the mint is wrong, 2 not finished.
+// Exit codes: 0 everything adds up, 1 something does not, 2 not finished.
 import { readFileSync } from "node:fs";
 import { commitment, nullifier, Tree, DENOMINATIONS, seal, conditionHash, satisfied, canonical, ZERO32, is32, txDigest } from "../site/js/core.js";
 import { initSync, verify as zkVerify } from "../site/zk/zk.js";
 import { Mint, ahead } from "./mint.js";
 import { out, err, fmt, plural, seconds, pad, padLeft, plain, wrap } from "./term.js";
 import { sealLines, beside } from "./seal.js";
+import { verifySpend } from "../verifier/verify.js";
 
 let ready = false;
 export function verifier() {
@@ -18,13 +20,31 @@ export function verifier() {
   return zkVerify;
 }
 
+// Two programs that share no code check every proof: Plonky3, written in Rust,
+// and the second verifier, written in JavaScript. A proof counts if both accept
+// it. If only one does, one of them has a mistake, whoever sent the proof: that
+// is kept in `split` with the one-time code, to be reported as what it is and
+// not as a proof that failed.
+export function bothVerifiers({ first = verifier(), second = verifySpend } = {}) {
+  const split = [], accepts = (run) => { try { return run() === true; } catch { return false; } };
+  const verify = (json, proof) => {
+    const claim = JSON.parse(json), a = accepts(() => first(json, proof)), b = accepts(() => second({ ...claim, proof }));
+    if (a !== b) split.push({ code: claim.nf, first: a, second: b });
+    return a && b;
+  };
+  return { verify, split };
+}
+export const TWICE = "by two programs that share no code";
+export const disagreement = (split, what) => "THE TWO VERIFIERS DISAGREE about " + split.map((x) => what + " " + x.code + " (Plonky3 " + (x.first ? "accepts" : "refuses") + " its proof, the second verifier " + (x.second ? "accepts" : "refuses") + " it)").join(", ") +
+  ". One of the two programs has a mistake. Please report it privately, as SECURITY.md says.";
+
 const dash = "·";
 const sum = (list) => list.reduce((n, x) => n + x.d, 0);
 
 // Replay `txs` and hold the result against `claim`, the mint's own /api/state.
 // `proofOf(tx, i)` gives the bytes of a proof, or null when there is none.
 // `onTx` is told about each transaction as it is replayed.
-export async function replay({ claim, txs, proofOf, verify, onTx = () => {} }) {
+export async function replay({ claim, txs, proofOf, both = bothVerifiers(), onTx = () => {} }) {
   const trees = {}, spent = {}, leaves = {}, roots = {};
   for (const d of DENOMINATIONS) { trees[d] = new Tree(); spent[d] = new Set(); leaves[d] = []; roots[d] = new Set(); }
   const bad = { proof: 0, place: 0, condition: 0, double: 0, value: 0 };
@@ -58,8 +78,9 @@ export async function replay({ claim, txs, proofOf, verify, onTx = () => {} }) {
         const bytes = await proofOf(t.id, k);
         started = performance.now();
         let good = !!bytes && roots[i.d].has(i.root) && i.c === c;
-        if (good) { try { good = verify(JSON.stringify({ root: i.root, nf: i.nf, d: i.d, c, m }), bytes); } catch { good = false; } }
-        if (!good) fault("proof");
+        const before = both.split.length;
+        if (good) good = both.verify(JSON.stringify({ root: i.root, nf: i.nf, d: i.d, c, m }), bytes);
+        if (both.split.length > before) faults.add("split"); else if (!good) fault("proof");
       } else if (!is32(i.s) || !is32(i.rho) || commitment(i.d, i.s, i.rho, c) !== leaves[i.d][i.index] || nullifier(i.s) !== i.nf) fault("proof");
       if (spent[i.d].has(i.nf)) fault("double");
       spent[i.d].add(i.nf); vin += i.d;
@@ -107,6 +128,7 @@ export async function replay({ claim, txs, proofOf, verify, onTx = () => {} }) {
       bad.proof || bad.place || bad.condition
         ? [bad.proof && plural(bad.proof, "spend") + " not proved", bad.place && plural(bad.place, "note") + " out of place", bad.condition && plural(bad.condition, "condition") + " not met"].filter(Boolean).join(", ")
         : plural(inputs, "spend") + ", " + fmt(proofs) + " by zero-knowledge proof"],
+    ["verifiers", "Each proof checked", !both.split.length, both.split.length ? disagreement(both.split, "the spend with the code") : proofs ? TWICE : "there was none to check"],
     ["double", "Nothing spent twice", !bad.double, bad.double ? plural(bad.double, "double spend") : plural(inputs, "one-time code") + ", all different"],
     ["value", "No value created", !bad.value, bad.value ? plural(bad.value, "transaction") + " broke the rule" : fmt(paidIn) + " paid in, " + fmt(given) + " in gifts, no more"],
     ["roots", "Every tree rebuilt", !differ, differ ? differ + " of " + n + " differ from the mint's" : n + " of " + n + " roots match"],
@@ -117,7 +139,7 @@ export async function replay({ claim, txs, proofOf, verify, onTx = () => {} }) {
 
   return {
     ok: checks.every((c) => c.ok), checks, work,
-    transactions: txs.length, notes: outputs, spends: inputs, proofs, supply, seal: mySeal, trees: mine,
+    transactions: txs.length, notes: outputs, spends: inputs, proofs, disagreements: both.split, supply, seal: mySeal, trees: mine,
   };
 }
 
@@ -128,7 +150,7 @@ function proofsAhead(mint, txs) {
   return (tx, i) => next(tx + "&i=" + i);
 }
 
-const FAULTS = { proof: "not proved", place: "out of place", condition: "condition not met", double: "SPENT TWICE", value: "value created" };
+const FAULTS = { split: "THE TWO VERIFIERS DISAGREE", proof: "not proved", place: "out of place", condition: "condition not met", double: "SPENT TWICE", value: "value created" };
 function txLine(s, { t, vin, vout, proofs, ms, faults }) {
   const amount = (n) => padLeft(n ? fmt(n) : dash, 9);
   const how = proofs ? plural(proofs, "proof") + ", " + seconds(ms) : t.kind === "deposit" ? "paid over Lightning" : t.inputs.length ? "opened" : "";
@@ -151,9 +173,8 @@ export async function audit({ origin, json = false }) {
     // claim is about, even if someone pays while the audit runs.
     const txs = await mint.log(claim.transactions, (n) => json || err.progress("  Downloading the log: " + fmt(n) + " of " + fmt(claim.transactions)));
     err.settle();
-    const verify = verifier();
     say(s.dim("  " + padLeft("tx", 6) + "  " + pad("kind", 9) + padLeft("sats in", 9) + padLeft("sats out", 9)));
-    const result = await replay({ claim, txs, proofOf: proofsAhead(mint, txs), verify, onTx: (line) => say(txLine(s, line)) });
+    const result = await replay({ claim, txs, proofOf: proofsAhead(mint, txs), onTx: (line) => say(txLine(s, line)) });
 
     if (json) {
       const { checks, work, trees, ...rest } = result;
@@ -183,13 +204,14 @@ export async function audit({ origin, json = false }) {
 }
 
 function verdict(s, claim, r) {
-  const wrong = r.checks.filter((c) => !c.ok);
+  const wrong = r.checks.filter((c) => !c.ok), ours = wrong.length === 1 && wrong[0].id === "verifiers";
   const words = r.ok
     ? "This computer replayed " + plural(r.transactions, "transaction") + ", checked " + plural(r.proofs, "zero-knowledge proof") + " and rebuilt " + DENOMINATIONS.length +
       " trees in " + seconds(r.work) + " of checking, and reached the same seal as the mint."
+    : ours ? wrong[0].note + " Everything else adds up."
     : "Wrong: " + wrong.map((c) => c.label.toLowerCase() + " (" + c.note + ")").join("; ") + ".";
   const limits = r.ok ? "One thing a log cannot show: that each Lightning payment in really arrived." : "";
-  const head = r.ok ? s.bold(s.teal("Everything adds up.")) : s.bold(s.rose("The mint's numbers are wrong."));
+  const head = r.ok ? s.bold(s.teal("Everything adds up.")) : s.bold(s.rose(ours ? "This audit cannot vouch for every proof." : "The mint's numbers are wrong."));
   const cols = 34;
   if (s.tty && s.width >= 78) {
     // the seal this computer worked out, not the one it was told

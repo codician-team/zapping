@@ -222,6 +222,22 @@ pub(crate) fn prove_statement<S: Statement>(
     Ok(out)
 }
 
+/// Whether every commitment in the proof is one root.
+///
+/// Our trees have a cap of height 0. Plonky3 0.8.0 decodes a cap of any power of two and
+/// compares only the entry a path ends at, which here is always the first, so a prover
+/// could add roots that nothing checks. They would prove nothing false, but the proof would
+/// not be in the published format, and a verifier that holds to it would disagree with us.
+fn has_single_roots<S: Statement>(proof: &Proof<ConfigOver<S::Challenge>>) -> bool {
+    let c = &proof.commitments;
+    let (_, fri) = &proof.opening_proof;
+    [&c.trace, &c.quotient_chunks]
+        .into_iter()
+        .chain(&c.random)
+        .chain(&fri.commit_phase_commits)
+        .all(|cap| cap.num_roots() == 1)
+}
+
 fn verify_inner<S: Statement>(pv: &[Val], proof: &[u8]) -> Result<(), Error> {
     let (&version, body) = proof.split_first().ok_or_else(|| Error::Malformed("empty".into()))?;
     if version != S::PROOF_VERSION {
@@ -232,8 +248,13 @@ fn verify_inner<S: Statement>(pv: &[Val], proof: &[u8]) -> Result<(), Error> {
     if !rest.is_empty() {
         return Err(Error::Malformed("trailing bytes".into()));
     }
-    if S::ONE_ENCODING && postcard::to_allocvec(&proof).as_deref() != Ok(body) {
+    // The decoder also reads lengths written with needless extra bytes, up to 5 on a 32-bit
+    // target and 10 on a 64-bit one. One proof has one encoding, the same everywhere.
+    if postcard::to_allocvec(&proof).as_deref() != Ok(body) {
         return Err(Error::Malformed("not the canonical encoding".into()));
+    }
+    if !has_single_roots::<S>(&proof) {
+        return Err(Error::Malformed("a commitment with more than one root".into()));
     }
     // The trace height is fixed; the hiding PCS doubles it once.
     if proof.degree_bits != LOG_N + 1 {

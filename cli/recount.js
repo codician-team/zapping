@@ -1,6 +1,7 @@
 // The recount: check an anonymous poll from its link, without its server's
 // word for anything. docs/POLLS.md describes the protocol; the checking is
-// recount() in site/js/poll/ballot.js, the same code the poll page runs.
+// recount() in site/js/poll/ballot.js, the same code the poll page runs,
+// except that every proof is checked by two programs (audit.js says which).
 //
 // The link holds the room's secret. It is used on this machine only: requests
 // carry the room's id, which is a hash of it, and nothing here prints it.
@@ -9,7 +10,7 @@
 import * as B from "../site/js/poll/ballot.js";
 import { is32 } from "../site/js/core.js";
 import { Mint, ahead } from "./mint.js";
-import { verifier } from "./audit.js";
+import { bothVerifiers, disagreement, TWICE } from "./audit.js";
 import { out, err, fmt, plural, pad, padLeft, plain, wrap, widthOf } from "./term.js";
 import { listSealLines, beside } from "./seal.js";
 
@@ -30,7 +31,7 @@ export function parsePollLink(text) {
 // check. `claimed` is how many votes the server says there are. `onPoll`
 // hears the question (null if it cannot be read) and the people, `onCheck`
 // each check when it is done, `onProof` how far the proofs are.
-export async function recountPoll({ secret, slot, members, sealed, votes, claimed, proofOf, onPoll = () => {}, onCheck = () => {}, onProof = () => {} }) {
+export async function recountPoll({ secret, slot, members, sealed, votes, claimed, proofOf, both = bothVerifiers(), onPoll = () => {}, onCheck = () => {}, onProof = () => {} }) {
   const checks = [], check = (id, label, ok, note) => { const c = { id, label, ok, note }; checks.push(c); onCheck(c); };
   const n = votes.length, seen = new Set(), said = [];
   let people = [], unproved = 0, twice = 0, at = 0, shown = false;
@@ -41,21 +42,24 @@ export async function recountPoll({ secret, slot, members, sealed, votes, claime
     if (!poll) check("question", "The question", false, "it was not written by someone with the link, or was changed");
     check("list", "The list", !faults.length, faults.join(" ") || persons(people.length) + ", each added by someone with the link");
   };
-  const r = await B.recount({ verify: verifier() }, secret, {
+  const r = await B.recount({ verify: both.verify }, secret, {
     members, slot, pollSealed: sealed, votes, proofOf,
     onStep: (step, d) => {
       if (step === "list") people = d.people;
       if (step === "question") show(d);
       if (step !== "vote") return;
       const v = votes[at++], code = v && is32(v.code) ? v.code : "";
-      if (seen.has(code)) twice++; else if (!d.ok) unproved++;
+      // a vote on which the two verifiers differ is not counted, and has a check of its own
+      if (seen.has(code)) twice++; else if (!d.ok && !both.split.some((x) => x.code === code)) unproved++;
       seen.add(code);
       onProof(at, n);
     },
   });
   if (!shown) show(r.poll);
   if (r.root) {
-    check("proofs", "The proofs", !unproved, unproved ? unproved + " of " + n + " do not hold: no one on the list cast " + (unproved === 1 ? "that vote" : "those votes") : n + " of " + n + " hold: each vote is from someone on the list");
+    const split = both.split.length;
+    check("proofs", "The proofs", !unproved, unproved ? unproved + " of " + n + " do not hold: no one on the list cast " + (unproved === 1 ? "that vote" : "those votes") : n - split + " of " + n + " hold: each vote is from someone on the list");
+    check("verifiers", "Each proof", !split, split ? disagreement(both.split, "the vote with the code") : n ? "checked " + TWICE : "there was none to check");
     check("ballots", "The ballots", !twice, twice ? plural(twice, "vote") + " with a ballot already used" : plural(n, "one-time code") + ", none used twice");
     const few = !r.tally, many = r.votes > people.length;
     check("count", "The count", n === claimed && !few && !many, n !== claimed ? "the server says " + plural(claimed, "vote") + " and shows " + fmt(n) :
@@ -64,7 +68,7 @@ export async function recountPoll({ secret, slot, members, sealed, votes, claime
   // whatever else recount() found, in its own words
   const rest = r.problems.filter((x) => !said.includes(x) && !/cannot be read|no valid proof|used twice|more votes than people|too few votes/.test(x));
   if (rest.length) check("rest", "The rest", false, rest.join(" "));
-  return { ...r, ok: r.ok && checks.every((c) => c.ok), checks };
+  return { ...r, ok: r.ok && checks.every((c) => c.ok), checks, disagreements: both.split };
 }
 
 // ---------------------------------------------------------------- printing
@@ -186,7 +190,7 @@ export async function recount({ link, question = null, json = false }) {
         },
       });
       results.push({ question: k, slot, ok: r.ok, asked: r.poll && r.poll.question, answers: r.poll && r.tally ? r.poll.options.map((answer, i) => ({ answer, votes: r.tally[i] })) : null,
-        votes: r.votes, unreadable: r.spoiled, mark: r.mark, seal: r.root, checks: r.checks, problems: r.problems });
+        votes: r.votes, unreadable: r.spoiled, mark: r.mark, seal: r.root, checks: r.checks, disagreements: r.disagreements, problems: r.problems });
       if (!r.ok) wrong = true;
       if (!json) printPoll(s, r);
     }

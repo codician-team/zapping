@@ -4,7 +4,7 @@ Built by `prover/build-wasm.sh` from `prover/zap-spend-web`. Do not edit these f
 
 ```js
 import init, { prove, verify, nullifier, info } from "/zk/zk.js";
-await init(); // fetches /zk/zk_bg.wasm (743 KB, 254 KB gzipped)
+await init(); // fetches /zk/zk_bg.wasm (742 KB, 257 KB gzipped)
 
 // Prove: all 32-byte values are 64 lowercase hex characters.
 const proof = prove(JSON.stringify({

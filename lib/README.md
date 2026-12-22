@@ -54,7 +54,7 @@ export default {
 };
 ```
 
-**What was tested where.** `proveInWorker` is tested in Node, with a small stand-in for `Worker`. In a browser it was tested only in Chrome 159: from a plain folder, and with Vite 5.4, 6.4, 7.1, 8.3 and 8.4, both the development server and a build (`node prover/check-browser.mjs`). Firefox, Safari, phones and other bundlers were not tested. The type declarations were checked under strict settings with TypeScript 5.1 to 7.1.
+**What was tested where.** `proveInWorker` is tested in Node, with a small stand-in for `Worker`. In browsers it was tested in Chrome 159 from a plain folder, and with Vite 5.4, 6.4, 7.1, 8.3 and 8.4, both the development server and a build (`node prover/check-browser.mjs`). It was also tested in Safari 26 on a simulated iPhone, from a plain folder. Firefox, real phones and other bundlers were not tested. The type declarations were checked under strict settings with TypeScript 5.1 to 7.1.
 
 ## What a verifier must do
 

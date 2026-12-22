@@ -18,7 +18,11 @@ commitment, the nullifier and a depth-20 Merkle path, which is 43 SHA-256 compre
   extension (about 2^124 elements).
 * **Hashes:** SHA-256 for Merkle leaves, Fiat-Shamir challenges and proof of work; the
   SHA-256 compression function (standard IV, one 64-byte block) for Merkle internal nodes.
-  No elliptic curves, pairings, Poseidon, Keccak or BLAKE3 anywhere.
+  No elliptic curves, pairings, Poseidon or BLAKE3 anywhere. Keccak-256 occurs in one place:
+  Plonky3 begins each of its three layers by absorbing a label, and part of that is the
+  Keccak-256 of a text that lists the layer's steps. These are three constants. They keep
+  protocols apart, and the security of a proof does not rest on Keccak
+  (`docs/MEMBERSHIP.md`, "Transcript labels").
 * **Zero knowledge:** 4 random codewords in the hiding PCS (trace doubled to 8,192 rows),
   4 random field elements of salt per Merkle leaf, ChaCha20 seeded from OS entropy for every proof.
 
@@ -55,7 +59,7 @@ work; without it the refereed one is 44.3 bits.
 | | Native, 1 thread | Native, 16 threads | WebAssembly in Node 26 |
 |---|---|---|---|
 | Proving, median (min) | 229 ms (220 ms) | 69 ms (65 ms) | 1,002 ms (994 ms) |
-| Verifying, median | 1.4 ms | 1.7 ms | 2.3 ms (browser build); 4.7 ms (Worker build, first call 16 ms) |
+| Verifying, median | 1.4 ms | 1.7 ms | 2.1 ms (browser build and the Worker build in use; rebuilt 22 December) |
 | Peak memory while proving | 178 MB heap | 178 MB heap | 172 MB WebAssembly memory (Node process: 261 MB RSS) |
 
 * Native: `cargo run --release --example bench -- 30` (add `--features parallel` for
@@ -86,15 +90,18 @@ batching PoW 4 bits, so the figures differ slightly from the chosen configuratio
 
 ## WebAssembly sizes
 
+The files in use, built on 22 December 2026:
+
 | File | Bytes | Gzipped |
 |---|---|---|
-| `site/zk/zk_bg.wasm` (prover + verifier, opt-level 3) | 743,661 | 254,471 |
-| `worker/zk/zk_bg.wasm` (verifier only, opt-level "z", shipped) | 308,979 | 112,482 |
-| Verifier only, opt-level "s" | 383,283 | 130,560 |
-| Verifier only, opt-level 3 (`WORKER_PROFILE=release ./build-wasm.sh`) | 428,913 | 148,558 |
+| `site/zk/zk_bg.wasm` (prover + verifier, opt-level 3) | 742,365 | 257,253 |
+| `worker/zk/zk_bg.wasm` (verifier only, opt-level 3: `WORKER_PROFILE=release ./build-wasm.sh`) | 440,852 | 152,583 |
+| `lib/zk/zk_bg.wasm` (membership proofs, opt-level 3) | 682,788 | 234,307 |
 
-Verification time of the three verifier builds in Node: 4.7 ms, 2.7 ms and 2.0 ms (median);
-16 ms, 12 ms and 10 ms on the first call. All are far below the 3 MB (gzipped) Worker limit.
+Without `WORKER_PROFILE=release` the script makes the Worker's file with opt-level "z". Measured on
+8 December, for the verifier only: "z" 308,979 bytes (112,482 gzipped), 4.7 ms per proof and 16 ms on
+the first call; "s" 383,283 (130,560), 2.7 ms and 12 ms; opt-level 3 428,913 (148,558), 2.0 ms and
+10 ms. All are far below the 3 MB (gzipped) Worker limit.
 
 ## Tests
 
@@ -111,6 +118,10 @@ test profile (debug assertions on):
 * proofs: honest proofs verify; R, nf, d (both words), c and m altered each fail; truncated,
   extended and empty proofs fail; 528 sampled bit flips fail; cheating witnesses yield no
   verifying proof; 3,056 reshaped proofs are rejected without a panic;
+* one form (`tests/one_form.rs`): proofs of both statements whose commitments have 2, 4 or 8 roots, all
+  of them or one at a time, and spends with a length written in 2 to 10 bytes, are refused, though
+  Plonky3 and postcard by themselves accept them, as this crate did until 22 December 2026;
+* a second verifier in JavaScript (`verifier/verify.js`, `tests/verifier.test.js`) gives the same answers;
 * exhaustive (`--ignored`): a bit flipped at every one of ~145,000 byte positions; none accepted,
   no panic (14 s on 16 threads);
 * `node prover/check.mjs`: browser build proves and verifies the core.js vector (tree built
@@ -127,15 +138,15 @@ cargo test --release --test security -- --nocapture             # security repor
 cargo test --release --test spend -- --ignored                  # exhaustive bit flips
 cargo run --release --example bench -- 30                       # native timing
 cargo run --release --features parallel --example bench -- 30   # native timing, threads
-./build-wasm.sh                                                 # site/zk and worker/zk
+WORKER_PROFILE=release ./build-wasm.sh                          # site/zk, worker/zk and lib/zk as in use
 cd .. && node prover/check.mjs --bench 10                       # WebAssembly check and timing
 ```
 
 ## Notes for the integrator
 
-* **CPU limit on Workers.** The Workers free plan allows 10 ms of CPU per request. The shipped
-  verifier needs about 4.7 ms warm and about 16 ms on the first call in a fresh isolate. If that
-  matters, build the opt-level 3 variant (2 ms warm, 10 ms first call, 149 KB gzipped).
+* **CPU limit on Workers.** The Workers free plan allows 10 ms of CPU per request. The verifier in
+  use (opt-level 3) needs about 2 ms warm and about 10 ms on the first call in a fresh isolate; the
+  size-optimised one, which the build script makes by default, 4.7 ms and 16 ms.
 * **Proving blocks for about a second** on a fast desktop (single thread). Run `prove` in a Web
   Worker. Phones were not measured.
 * **Errors.** `prove` throws a JavaScript `Error` for malformed input or a note that is not under
@@ -178,7 +189,7 @@ extension of degree 5 (about 154.5 bits), there are 64 queries, and there are 5 
 WebAssembly memory never shrinks, so 177.6 MB is the peak, and it stays the same over 16 proofs. It
 is given back when the page or the Web Worker that proved is closed. A spend needs 172 MB in the
 same setting. In Chrome 159, two proofs in a worker, started from nothing, took 2.3 s. Phones were
-not measured. `lib/zk/zk_bg.wasm` is 682,574 bytes, 234,229 gzipped.
+not measured.
 
 ### Security, step by step
 

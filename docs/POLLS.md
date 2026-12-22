@@ -2,7 +2,7 @@
 
 A group votes on something. Everyone can check that every published vote comes from a different ballot on the list and was added up, and each person's own browser checks that their vote is among them. Nobody can see who gave which answer: not the others, not the person who asked, and not the server, as long as the server does not work together with someone in the group.
 
-This page describes how that works, the server's interface, and what it does not protect against. The rules are in [`site/js/poll/ballot.js`](../site/js/poll/ballot.js), used unchanged by the browser and the terminal recount, and rest on [`site/js/member.js`](../site/js/member.js). The proof is the one that spends Zapping's notes, unchanged ([`prover/SOUNDNESS.md`](../prover/SOUNDNESS.md)). Nobody outside the project has reviewed any of it. Use it for team decisions and dinner, not for elections.
+This page describes how that works, the server's interface, and what it does not protect against. The rules are in [`site/js/poll/ballot.js`](../site/js/poll/ballot.js), used unchanged by the browser and the terminal recount, and rest on [`site/js/member.js`](../site/js/member.js). The proof is the one that spends Zapping's notes, unchanged ([`prover/SOUNDNESS.md`](../prover/SOUNDNESS.md); section 7.1 describes its bytes). Nobody outside the project has reviewed any of it. Use it for team decisions and dinner, not for elections.
 
 ## How it works
 
@@ -16,7 +16,7 @@ This page describes how that works, the server's interface, and what it does not
 
 **3. Vote.** The browser proves in zero knowledge that one of the ballots on the list is its own, without saying which, and signs its sealed answer with that proof. The proof reveals a one-time code. The same ballot always gives the same code, so a second vote is refused.
 
-**4. Recount.** When everyone has voted, or whoever asked ends the poll, the server publishes the votes sorted by code, without times. A result needs votes from at least half the list, and never fewer than three: otherwise someone could end a poll right after one person voted and read that answer. A poll ended sooner is dropped and its votes are deleted. Every browser then checks each proof and opens and adds up the answers itself. So can anyone with the link: `npx github:codician-team/zapping recount "<link>"`. Every result has a **code**, twenty-four letters and digits made from the names and their ballots, the question and all the votes. If two people see different codes, they were shown different results.
+**4. Recount.** When everyone has voted, or whoever asked ends the poll, the server publishes the votes sorted by code, without times. A result needs votes from at least half the list, and never fewer than three: otherwise someone could end a poll right after one person voted and read that answer. A poll ended sooner is dropped and its votes are deleted. Every browser then checks each proof and opens and adds up the answers itself. So can anyone with the link: `npx github:codician-team/zapping recount "<link>"`, which checks each proof with two programs that share no code. Every result has a **code**, twenty-four letters and digits made from the names and their ballots, the question and all the votes. If two people see different codes, they were shown different results.
 
 **Next question.** The other ballots are already on the list, so the same group can answer up to 11 more questions with no joining step. Each poll uses its own fresh ballots, and nothing in the votes connects a person's codes from one poll to the next.
 

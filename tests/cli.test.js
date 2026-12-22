@@ -15,7 +15,7 @@ import { parse, Usage } from "../cli/main.js";
 import { parseLink } from "../cli/wallet.js";
 import { engrave, rosetteBands, sealLines } from "../cli/seal.js";
 import { Screen, widthOf, clip, wrap } from "../cli/term.js";
-import { replay, verifier } from "../cli/audit.js";
+import { replay, verifier, bothVerifiers } from "../cli/audit.js";
 import { parsePollLink, recountPoll } from "../cli/recount.js";
 import * as B from "../site/js/poll/ballot.js";
 import { prove } from "../site/zk/zk.js";
@@ -217,10 +217,11 @@ test("gift, send, claim: only the link is on stdout, and the audit agrees", asyn
   r = await zapping(alice, ["audit"]);
   assert.equal(r.code, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /Everything adds up/);
+  assert.match(r.stdout, /checked +Each proof checked +by two programs that share no code\n/);
   assert.ok(!r.stdout.includes("\x1b"));
   r = await zapping(alice, ["audit", "--json"]);
   const report = JSON.parse(r.stdout);
-  assert.deepEqual([r.code, report.ok, report.finished, report.seal, report.proofs], [0, true, true, mint.state().seal, mint.proofs.size]);
+  assert.deepEqual([r.code, report.ok, report.finished, report.seal, report.proofs, report.disagreements], [0, true, true, mint.state().seal, mint.proofs.size, []]);
 });
 
 test("Ctrl-C while the mint is answering loses no note", { skip: process.platform === "win32" }, async () => {
@@ -291,8 +292,8 @@ test("a payout whose answer gets lost is settled by the next look, either way", 
 });
 
 test("the audit refuses a tampered log", async () => {
-  const claim = mint.state(), txs = clone(mint.txs), verify = verifier();
-  const run = (over = {}) => replay({ claim, txs, verify, proofOf: async (tx, i) => mint.proofs.get(tx + ":" + i) || null, ...over });
+  const claim = mint.state(), txs = clone(mint.txs);
+  const run = (over = {}) => replay({ claim, txs, proofOf: async (tx, i) => mint.proofs.get(tx + ":" + i) || null, ...over });
   const failed = (r) => r.checks.filter((c) => !c.ok).map((c) => c.id);
   assert.deepEqual(failed(await run()), []);
 
@@ -318,6 +319,22 @@ test("the audit refuses a tampered log", async () => {
   // a mint that lies about its supply, or hides its last transaction
   assert.deepEqual(failed(await run({ claim: { ...claim, supply: claim.supply - 1 } })), ["supply"]);
   assert.ok(failed(await run({ txs: txs.slice(0, -1) })).includes("log"));
+
+  // one of the two verifiers wrong about one spend, either way: its own failure, with the code,
+  // and not one that blames the mint. A verifier that crashes has not accepted anything.
+  const { nf } = txs[swap].inputs[0], first = verifier();
+  for (const [both, words] of [
+    [bothVerifiers({ second: (x) => x.nf !== nf }), "Plonky3 accepts its proof, the second verifier refuses it"],
+    [bothVerifiers({ first: (json, proof) => !json.includes(nf) && first(json, proof) }), "Plonky3 refuses its proof, the second verifier accepts it"],
+    [bothVerifiers({ first: (json, proof) => { if (json.includes(nf)) throw new Error("trap"); return first(json, proof); } }), "Plonky3 refuses its proof"],
+  ]) {
+    const lines = [];
+    r = await run({ both, onTx: (line) => lines.push(line) });
+    assert.deepEqual([r.ok, failed(r), r.disagreements.map((x) => x.code)], [false, ["verifiers"], [nf]]);
+    const { note } = r.checks.find((c) => c.id === "verifiers");
+    assert.ok(note.startsWith("THE TWO VERIFIERS DISAGREE about the spend with the code " + nf) && note.includes(words), note);
+    assert.deepEqual(lines.filter((l) => l.faults.length).map((l) => [l.t.id, l.faults]), [[txs[swap].id, ["split"]]]);
+  }
 });
 
 test("the audit's exit codes: 1 for a wrong mint, 2 when it cannot finish", async () => {
@@ -369,7 +386,7 @@ test("recount: an honest poll adds up, and the link stays here", async () => {
   rooms.set(room.id, room); asked.length = 0;
   let r = await recountIt(linkOf(room.secret), "1");
   assert.equal(r.code, 0, r.stdout + r.stderr);
-  for (const words of ["Move the launch to January?", "4 people on the list: " + NAMES.join(", ") + ".", "3 of 3 hold", "none used twice", "3 votes from 4 people", "It adds up.", "3 of 4 voted"]) assert.ok(r.stdout.includes(words), words + "\n" + r.stdout);
+  for (const words of ["Move the launch to January?", "4 people on the list: " + NAMES.join(", ") + ".", "3 of 3 hold", "Each proof    checked by two programs that share no code\n", "none used twice", "3 votes from 4 people", "It adds up.", "3 of 4 voted"]) assert.ok(r.stdout.includes(words), words + "\n" + r.stdout);
   assert.match(r.stdout, /Result  ([0-9A-Z]{4} ){5}[0-9A-Z]{4}\n +Everyone in the poll should see the same\./);
   assert.ok(!r.stdout.includes("Look twice"));
   assert.match(r.stdout, /Yes +\u2588+.* 2\n +No +\u2588+.* 1\n +Don't mind +0\n/);
@@ -439,6 +456,19 @@ test("recount: every way a server could cheat fails, and exits 1", async () => {
   assert.deepEqual(await failed({ votes: [{ code: votes[0].code, box: "%%%" }, votes[1], votes[2]] }), ["proofs", "count"]);
   assert.ok((await failed({ votes: [null, "x", {}] })).includes("proofs"));
   assert.deepEqual(await failed({ members: [null, ...state.members.slice(1)] }), ["list"]);
+
+  // the two verifiers differ about one vote: said by name, not counted, and not called a false vote
+  const { code } = votes[1], first = verifier(), run = (both) => recountPoll({ secret, slot: 0, members: state.members, sealed: state.polls[0].sealed, votes, claimed: 3, proofOf: async (c) => proofs.get(c), both });
+  for (const [both, words] of [
+    [bothVerifiers({ second: (x) => x.nf !== code }), "Plonky3 accepts its proof, the second verifier refuses it"],
+    [bothVerifiers({ first: (json, proof) => !json.includes(code) && first(json, proof) }), "Plonky3 refuses its proof, the second verifier accepts it"],
+  ]) {
+    const r = await run(both), check = (id) => r.checks.find((c) => c.id === id);
+    assert.equal(r.ok, false);
+    assert.deepEqual(r.disagreements.map((x) => x.code), [code]);
+    assert.ok(!check("verifiers").ok && check("verifiers").note.startsWith("THE TWO VERIFIERS DISAGREE about the vote with the code " + code) && check("verifiers").note.includes(words));
+    assert.deepEqual([check("proofs").ok, check("proofs").note.slice(0, 6), r.votes], [true, "2 of 3", 2]);
+  }
 
   // and through the command itself
   rooms.set(room.id, { ...room, votes: [[{ ...votes[0], box: votes[1].box }, votes[1], votes[2]], []] });

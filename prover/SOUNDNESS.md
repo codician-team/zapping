@@ -286,8 +286,68 @@ slot 43 (PUB_ROOT: public limbs). In every case it is ranged, so 5.2 applies to 
   canonical, below p), rejects trailing bytes, and requires `degree_bits = 13` (the trace
   height is fixed at 4096; the hiding PCS doubles it once), so a prover cannot pick a
   different trace length and thereby a different period structure.
+* It accepts one encoding of a proof and no other (section 12.6), and refuses a commitment
+  with more than one root. Plonky3 decodes a Merkle cap of any power of two and compares only
+  the entry a path ends at, which in our trees is always the first. A prover could therefore
+  add roots that nothing checks. That proved nothing false, since all of them are absorbed
+  into the transcript and the first one is checked as ever, but such a proof is not in the
+  published format, and two correct verifiers would have disagreed about it. Both checks have
+  applied to spends since 22 December 2026. Honest provers never made such proofs: all 23 in
+  the log of the test mint on that day pass before and after.
 * The verifier evaluates its own copy of the AIR and its own periodic columns; nothing about
   the constraints comes from the proof.
+
+### 7.1 The bytes of a spend proof
+
+For whoever writes another verifier. The words are those of `docs/MEMBERSHIP.md`, "The proof":
+what a list, an option, a digest, a root and a field element are, that every length is written in
+as few bytes as it needs, and how the transcript runs. A spend differs in this:
+
+| | Spend | Membership |
+|---|---|---|
+| First byte | 1 | 130 |
+| Version string, absorbed first | `zapping/spend-proof/v1/plonky3-0.8.0/babybear4/sha256` | `zapping/member-proof/v2/plonky3-0.8.0/babybear5/sha256` |
+| An extension element | 4 field elements, modulo X^4 - 11 | 5, modulo X^5 - 2 |
+| Queries | 30 | 64 |
+| Random codewords | 4 | 5 |
+| Public values | 68 | 58 |
+
+So a spend proof is, in order:
+
+| Part | Encoding |
+|---|---|
+| version | the byte 1 |
+| roots: trace, quotient, masking polynomial | root, root, option of a root (present) |
+| trace at ζ; at the next point | list of 493 extension elements; option (present) of the same |
+| preprocessed columns | two options, both absent |
+| quotient chunks at ζ | list of 8 lists of 4 extension elements |
+| masking polynomial at ζ | option (present) of a list of 4 |
+| the hiding scheme's extra openings | list of 3; each a list of its matrices (1, 1, 8); each a list of its points (1, 2, 1); each a list of 4 extension elements |
+| proof of work before batching | field element |
+| FRI roots; proof of work per round | list of 2 roots; list of 2 field elements, both zero |
+| opened rows of the masking polynomial, the trace and the quotient | list of 3, each: the rows, a list of 30 lists of 1, 1 or 8 lists of 8, 497 or 8 field elements; the salts, a list of 30 lists of 1, 1 or 8 lists of 4; a list of digests |
+| openings of the folding rounds | list of 2, each: a list of 30 lists of 15 extension elements; the salts, a list of 30 lists of one list of 4 field elements; a list of digests |
+| final polynomial | list of 32 extension elements |
+| proof of work before the queries | field element |
+| log2 of the committed trace height | varint, must be 13 |
+| proof of work before ζ | field element, zero |
+
+Every length is fixed but those of the five lists of digests, which follow from the query positions:
+one digest for each neighbour on the way to the root that cannot be computed from other opened
+leaves. They are at most 332, 332, 332, 212 and 92. Everything else is 107,244 bytes, so **no valid
+spend proof is longer than 148,853 bytes**; measured proofs have 142.6 to 147.4 KB. The mint and the
+poll server read up to 200,000. (For a membership proof the lists are at most 640, 640, 640, 384 and
+128, the rest is 225,934 bytes, and the longest possible proof 303,768.)
+
+The public values are `R || nf || u64be(d) || c || m` as 34 big-endian words, each as its low and then its
+high 16 bits. The transcript labels have the names and numbers of a membership proof and these
+fingerprints:
+
+| Name | Fingerprint for a spend |
+|---|---|
+| `p3-uni-stark` | `daf4fdccde7fe487b47a8955d880d80d65c1df6d3266889959be6a8404b8ac14` |
+| `p3-fri-pcs` | `c011330c80451c9d3753f43d2f71fd5ddfe11e938c4209e29f82241eeeeaa6c2` |
+| `p3-fri` | `93262976c1a2af9ae010fe9e722b840a5b1c84cac9adb6ec33c3da0fc55fc438` |
 
 ## 8. Evidence (tests)
 
@@ -302,6 +362,8 @@ slot 43 (PUB_ROOT: public limbs). In every case it is ranged, so 5.2 applies to 
 | `spend::*` | real proofs: honest verifies; each public input altered fails; truncation, extension and bit flips fail; cheating witnesses give no verifying proof (refused in debug builds, rejected by the verifier in release builds) |
 | `spend::flipped_proof_bytes_fail_exhaustive` (ignored by default) | one bit flipped at **every** byte of a 145 KB proof: never accepted, never a verifier panic |
 | `shape_fuzz` | 3,056 proofs with vectors shortened, lengthened or emptied: all rejected, no panics |
+| `one_form::*` | proofs of both statements with 2, 4 and 8 roots in every commitment, and with 2 in each of the five alone; spends with a length in 2 to 10 bytes. Each is accepted by Plonky3 itself and refused by `verify` |
+| `tests/verifier.test.js` | the second verifier (section 11) gives the same answer as this one to honest proofs, to proofs of something else, and to at least 800 damaged ones in every run; each of its 745 constraints counts |
 | `frozen::spend_proofs_are_byte_for_byte_what_they_were` | with fixed seeds, the spend prover still gives the very bytes it gave before the member statement existed |
 
 The constraint toggles used by the mutant test exist only under the `constraint-toggles`
@@ -332,7 +394,8 @@ serialized row and salt; Merkle internal nodes are the SHA-256 compression funct
 applied to `left || right` from the standard IV (`p3_sha256::Sha256Compress`, a single
 64-byte block without length padding, which is fixed-length and therefore not subject to
 extension); Fiat-Shamir challenges and proof-of-work use SHA-256. Field arithmetic is in
-BabyBear and its degree-4 extension.
+BabyBear and its degree-4 extension. Keccak-256 occurs only in three constants of the
+transcript, the fingerprints of section 7.1, on whose strength nothing rests.
 
 ## 11. Known limitations
 
@@ -340,6 +403,12 @@ BabyBear and its degree-4 extension.
   knowledge. Its README says verifier panics on adversarial input are not yet ruled out.
   Natively `verify` catches panics and returns an error; in WebAssembly a panic traps (the
   JavaScript call throws). Our fuzzing found no panic.
+* There is a second verifier, `verifier/verify.js`: one file of plain JavaScript for both
+  statements that shares no code with Plonky3 or with this crate, down to its own SHA-256. The
+  terminal's `audit` and `recount` check every proof with both. It guards against a mistake in one
+  program, and writing it is how the unchecked roots of section 7 were found. It is **not an outside
+  review**: the same project wrote it, from this crate and the source of Plonky3, so a mistake in
+  the statement, in the constraints or in the protocol itself would be in both.
 * The headline security figure is conjectured (104 bits). The proven figure for these
   parameters is 59 bits with the refereed bound of Ben-Sasson, Carmon, Ishai, Kopparty and
   Saraf (J. ACM 2023, ePrint 2020/654) and 61 bits with that of a 2026 preprint by Dao, Kominers
@@ -488,15 +557,15 @@ Section 9 holds with these numbers. Plonky3's hiding budget is `N >= 2 (queries 
 the trace is opened at two points and everything else at one, so the largest demand is
 `2 (64 + 10) = 148`, and N is 4096.
 
-**One encoding.** postcard's decoder reads a length written with needless extra bytes, so a
-decoded proof does not determine the bytes it came from. `verify` therefore encodes the proof
-again and refuses it unless the bytes are the same (`Statement::ONE_ENCODING`). With field
-elements below p, no bytes left over and unused proof-of-work fields pinned to zero (Plonky3
-checks the last), no second encoding of the same decoded proof is accepted. That is all it
-says. Non-malleability in general, that nobody can turn a valid proof into a different valid
-proof of the same statement, is not argued; such a proof would carry the same code and
-message. The spend verifier does not have this check and stays as it was built; the mint
-remembers nullifiers, not proofs.
+**One encoding.** postcard's decoder reads a length written with needless extra bytes, up to 5 on
+a 32-bit target such as WebAssembly and 10 on a 64-bit one, so a decoded proof does not determine
+the bytes it came from. `verify` therefore encodes the proof again and refuses it unless the bytes
+are the same. With field elements below p, no bytes left over and unused proof-of-work fields
+pinned to zero (Plonky3 checks the last), no second encoding of the same decoded proof is
+accepted. That is all it says. Non-malleability in general, that nobody can turn a valid proof
+into a different valid proof of the same statement, is not argued; such a proof would carry the
+same code and message. The same holds for spends since 22 December 2026. Before, their verifier
+read such lengths, and a native build read longer ones than a WebAssembly build.
 
 ### 12.7 Evidence
 

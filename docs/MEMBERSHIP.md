@@ -2,7 +2,7 @@
 
 A public list holds one commitment per person. A person on it can prove "one of these entries is mine, and I sign this message", without saying which entry. Each proof carries a **code**. One identity has one code per **scope**, so a scope can refuse a second proof, and nothing visible connects its codes in different scopes.
 
-This page, together with [`air.rs`](../prover/zap-spend/src/air.rs) and the source of Plonky3 0.8.0, is enough for a second implementation. For everything but the proof itself (identities, lists, codes, digests) the page alone is enough. The JavaScript library is [`lib/`](../lib/README.md), the statement and its prover are in [`prover/zap-spend`](../prover/zap-spend/src/member.rs), the argument is [`prover/SOUNDNESS.md`](../prover/SOUNDNESS.md), section 12, and the test vectors are [`lib/vectors.json`](../lib/vectors.json). Nobody outside the project has reviewed any of it.
+This page, together with [`air.rs`](../prover/zap-spend/src/air.rs) and the source of Plonky3 0.8.0, is enough for a second implementation. For everything but the proof itself (identities, lists, codes, digests) the page alone is enough. The JavaScript library is [`lib/`](../lib/README.md), the statement and its prover are in [`prover/zap-spend`](../prover/zap-spend/src/member.rs), the argument is [`prover/SOUNDNESS.md`](../prover/SOUNDNESS.md), section 12, and the test vectors are [`lib/vectors.json`](../lib/vectors.json). A second verifier, in plain JavaScript and in one file, is [`verifier/verify.js`](../verifier/verify.js); it shares no code with Plonky3, but the same project wrote it. Nobody outside the project has reviewed any of it.
 
 Version string: `zapping/member-proof/v2/plonky3-0.8.0/babybear5/sha256`
 
@@ -52,22 +52,22 @@ Three choices that may look odd:
 
 ## The proof
 
-A proof is a byte string of about 295 KB (292 to 298 KB). Its size depends on random positions. A verifier may refuse anything above 1 MiB, as the library does.
+A proof is a byte string of about 295 KB (292 to 298 KB). Its size depends on random positions, and only through the lists of digests of the Merkle paths: everything else is 225,934 bytes, and no valid proof is longer than 303,768. A verifier may refuse anything above 1 MiB, as the library does.
 
-The first byte is **130**. The rest is a Plonky3 0.8.0 `p3_uni_stark::Proof`, encoded with [postcard](https://postcard.jamesmunns.com/wire-format) 1.x, with nothing after it. It must be the one encoding postcard produces: postcard's decoder also reads a length written with needless extra bytes (`81 00` for `01`), and a verifier must refuse such a proof. Decoding, encoding again and comparing does that. The proofs that spend the mint's notes begin with 1 and have their own version string; neither kind verifies as the other.
+The first byte is **130**. The rest is a Plonky3 0.8.0 `p3_uni_stark::Proof`, encoded with [postcard](https://postcard.jamesmunns.com/wire-format) 1.x, with nothing after it. It must be the one encoding postcard produces: postcard's decoder also reads a length written with needless extra bytes (`81 00` for `01`), and a verifier must refuse such a proof. Decoding, encoding again and comparing does that. The proofs that spend the mint's notes begin with 1 and have their own version string; neither kind verifies as the other. Their bytes are described in [`prover/SOUNDNESS.md`](../prover/SOUNDNESS.md), section 7.1.
 
-**Encoding.** A *list* is its length as a varint (7 bits per byte, lowest first), then its items. An *option* is one byte 0, or 1 and then the value. A *digest* is 32 bytes, and a *root* is a list of one digest. A *field element* is 4 bytes, little-endian, holding `x · 2^32 mod p`, and must be below `p = 2^31 − 2^27 + 1`. An *extension element* is 5 field elements, the coefficients of 1, X, X², X³, X⁴ modulo X⁵ − 2.
+**Encoding.** A *list* is its length as a varint (7 bits per byte, lowest first), then its items. An *option* is one byte 0, or 1 and then the value. A *digest* is 32 bytes, and a *root* is a list of one digest, never more: Plonky3's decoder also reads 2, 4, 8 or more there, and its verifier then checks the first and ignores the rest, so a verifier built on it has to refuse such a proof itself, for each of the five roots. A *field element* is 4 bytes, little-endian, holding `x · 2^32 mod p`, and must be below `p = 2^31 − 2^27 + 1`. An *extension element* is 5 field elements, the coefficients of 1, X, X², X³, X⁴ modulo X⁵ − 2.
 
 | In order | Encoding |
 |---|---|
 | version | the byte 130 |
 | roots: trace, quotient, masking polynomial | root, root, option of a root (present) |
 | trace at ζ | list of 493 extension elements |
-| trace at the next point | option (present) of a list of 493 |
+| trace at the next point, ζ · g with g of order 4,096 | option (present) of a list of 493 |
 | preprocessed columns | two options, both absent |
 | quotient chunks at ζ | list of 8 lists of 5 |
 | masking polynomial at ζ | option (present) of a list of 5 |
-| the hiding scheme's extra openings | for the masking polynomial, the trace and the quotient: matrices, then points, then 5 extension elements each (1 × 1, 1 × 2, 8 × 1) |
+| the hiding scheme's extra openings | list of 3, for the masking polynomial, the trace and the quotient; each a list of its matrices (1, 1 and 8); each of those a list of its points (1, 2 and 1); each of those a list of 5 extension elements. Every level has its own length |
 | proof of work before batching | field element |
 | FRI roots | list of roots, one per folding round (2) |
 | proof of work per folding round | list of field elements (2, both zero) |
@@ -91,13 +91,35 @@ The first byte is **130**. The rest is a Plonky3 0.8.0 `p3_uni_stark::Proof`, en
 | Merkle trees of the proof | leaf: SHA-256 of each matrix's row followed by its salt, in the encoding above; node: one SHA-256 compression of `left ‖ right` from the standard initial state, without padding |
 | Transcript | `SerializingChallenger32` over `HashChallenger` with SHA-256, whose first input is the version string (54 bytes) |
 
+**Transcript labels.** Plonky3 has three layers, and each absorbs a label of its own before anything else. Without them every challenge comes out different. A label is these bytes:
+
+| Bytes | |
+|---|---|
+| 64 | the byte 1, the name in ASCII, zeros, and in the last byte the length of the name |
+| 32 | the fingerprint |
+| 4 | the length of the next part, big-endian |
+| 12 per number | the numbers, each as `00 00 00 08` and 8 bytes, big-endian |
+| 1 | `80` |
+
+It is absorbed as field elements: first its length in bytes, then its bytes in groups of three, each group read as a number with the lowest byte first. Like all field elements they go into the hash in the encoding above.
+
+| Name | Absorbed before | Numbers | Fingerprint |
+|---|---|---|---|
+| `p3-uni-stark` | the trace root | 13, 12, 493, 0, 9, 8, 1, 0: log2 of the committed and of the real height, columns, preprocessed columns, periodic columns, quotient chunks, and whether the next row is opened, of the trace and of the preprocessed columns | `f9fe9cc8ee87d28ca3580d6f8432e9751c4eb3596cc5289af0005f114124baf3` |
+| `p3-fri-pcs` | the values at ζ | 3, 1, 1, 1, 2, 8, 1, 1, 1, 1, 1, 1, 1, 1: the number of trees, and for each its number of matrices and the number of points of each matrix | `60742f355d92ce66b0fded57b9ff3600d615288589fdfd4ac18f8dc17bf80871` |
+| `p3-fri` | the root of the first folding round | 3, 4, 4, 4: log2 of the blowup, of the largest fold, and of the fold of each round | `85090bdac97150e67b6689643b99e094f739e106e0e09dfcaccb5e51cf2f1988` |
+
+A fingerprint is the Keccak-256 of a text in which Plonky3 lists the steps of that layer. The steps never change, so the fingerprints are constants, and nothing depends on their secrecy or on Keccak being strong. `tests/verifier.test.js` writes the three texts out and computes them.
+
+The whole transcript, with → for what is drawn from it: version string, first label, trace root, public values → α; quotient root, root of the masking polynomial → ζ; second label, the opened values (masking polynomial, trace at ζ, trace at the next point, the eight chunks, each followed by its extra openings), proof of work → the batching challenge; third label, and for each folding round its root → its challenge; the final polynomial, proof of work → 64 positions of 16 bits.
+
 **Public values.** 58 field elements, each a number below 2^16. Take `R ‖ code ‖ t ‖ m` as 29 big-endian 32-bit words; each word gives its low 16 bits, then its high 16 bits. Limbs 0 to 15 are `R`, 16 to 31 `code`, 32 to 41 `t`, 42 to 57 `m`.
 
-**The constraints** are those of `prover/SOUNDNESS.md`, sections 3, 4 and 12. A verifier combines them in the order in which [`air.rs`](../prover/zap-spend/src/air.rs) states them. For the transcript after the version string, the quotient, the opening argument and the pruned Merkle paths, the source of Plonky3 0.8.0 is the specification; this page only says how it is used.
+**The constraints** are those of `prover/SOUNDNESS.md`, sections 3, 4 and 12. A verifier combines them in the order in which [`air.rs`](../prover/zap-spend/src/air.rs) states them. For how challenges are drawn from the transcript, the quotient, the opening argument and the pruned Merkle paths, the source of Plonky3 0.8.0 is the specification; this page only says how it is used. Sections 3, 5, 7 and 8 of [`verifier/verify.js`](../verifier/verify.js) show the same in some 200 lines with comments.
 
 **To verify:**
 
-1. Refuse a proof whose first byte is not 130, which does not decode, has bytes left over, is not encoded the one way described above, contains a field element of `p` or more, or whose committed height is not 2^13.
+1. Refuse a proof whose first byte is not 130, which does not decode, has bytes left over, is not encoded the one way described above, has a commitment of more than one root, contains a field element of `p` or more, or whose committed height is not 2^13.
 2. Compute `R` from the list, and `t` and `m` from the scope and the message. Never take them from whoever sent the proof.
 3. Run the Plonky3 verifier with the parameters, constraints and public values above.
 

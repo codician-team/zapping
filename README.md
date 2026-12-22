@@ -49,7 +49,7 @@ It is for teams, clubs and Friday nights, not for elections.
 
 **Could you log everything?** We could log when a sealed vote arrives and from which address, but not what it says. We keep no such log, and you cannot check that. Someone in your group who worked with us could match the two. If that worries you, [run your own copy](#run-it-yourself).
 
-**The page comes from your server. Why trust it?** For the result, you don't have to: the recount in the terminal checks every vote without our website, from code you can read first. It cannot show what the page did on your device. That is true of every website.
+**The page comes from your server. Why trust it?** For the result, you don't have to: the recount in the terminal checks every vote without our website, from code you can read first, and with two programs that share no code. The second is [one file of plain JavaScript](verifier/verify.js). It cannot show what the page did on your device. That is true of every website.
 
 **How strong is the proof?** A vote has about 104 bits of soundness under the usual conjecture for proofs of this kind, and about 59 bits proven, counting proof of work ([the calculation](prover/RESULTS.md)). The library below has 128 and about 100. Nobody outside the project has reviewed either.
 
