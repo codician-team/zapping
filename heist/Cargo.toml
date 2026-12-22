@@ -1,0 +1,25 @@
+[package]
+name = "heist"
+version = "0.1.0"
+edition = "2021"
+description = "Parallel Pollard rho for the heist demo: finds a toy mint's key on a small curve shaped like secp256k1"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = true
+
+[profile.dev]
+panic = "abort"
+
+# A crate of its own, outside the prover's workspace.
+[workspace]

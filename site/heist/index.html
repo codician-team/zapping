@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rob a mint · Zapping</title>
+<meta name="description" content="Crack a toy Bitcoin mint's secret key in your browser, print 21 million BTC of forged ecash that the mint accepts, then try the same on a live mint with no key to steal.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="theme-color" content="#1b1340">
+<link rel="canonical" href="https://zapp.ing/heist/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Zapping, summarised for language models">
+<meta property="og:site_name" content="Zapping">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://zapp.ing/heist/">
+<meta property="og:title" content="Rob a mint · Zapping">
+<meta property="og:description" content="Crack a toy Bitcoin mint's secret key in your browser, print 21 million BTC of forged ecash that the mint accepts, then try the same on a live mint with no key to steal.">
+<meta property="og:image" content="https://zapp.ing/press/heist.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Rob a mint. Your browser cracks its key and prints money. Then try the one with no key. A web of coloured arcs, two of them red where they meet.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rob a mint · Zapping">
+<meta name="twitter:description" content="Crack a toy Bitcoin mint's secret key in your browser, print 21 million BTC of forged ecash that the mint accepts, then try the same on a live mint with no key to steal.">
+<meta name="twitter:image" content="https://zapp.ing/press/heist.png">
+<meta name="twitter:image:alt" content="Rob a mint. Your browser cracks its key and prints money. Then try the one with no key. A web of coloured arcs, two of them red where they meet.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://zapp.ing/heist/#webpage", "url": "https://zapp.ing/heist/", "name": "Rob a mint · Zapping", "description": "Crack a toy Bitcoin mint's secret key in your browser, print 21 million BTC of forged ecash that the mint accepts, then try the same on a live mint with no key to steal.", "inLanguage": "en-GB", "isPartOf": {"@type": "WebSite", "@id": "https://zapp.ing/#site", "name": "Zapping", "url": "https://zapp.ing/"}, "publisher": {"@type": "Organization", "@id": "https://zapp.ing/#org", "name": "The Zapping project", "url": "https://zapp.ing/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Zapping", "item": "https://zapp.ing/"}, {"@type": "ListItem", "position": 2, "name": "Rob a mint", "item": "https://zapp.ing/heist/"}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/icons/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zapping">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="/fonts/martian-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bodoni-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bodoni-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/zap.css">
+<link rel="stylesheet" href="/css/heist.css">
+</head>
+<body class="night">
+<div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Zapping, home">Zapping<i></i></a>
+  <nav aria-label="Main">
+    <a href="/">Polls</a>
+    <a href="/cash/">Cash</a>
+    <a href="/play/">Wallet</a>
+    <a href="/use-cases/">Use cases</a>
+    <a href="/audit/">Audit</a>
+    <a href="/paper/">Whitepaper</a>
+    <a class="gh" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener" title="Source code on GitHub"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="live off" href="/audit/" title="The mint, live"><span>Mint · … notes</span></a>
+  </nav>
+</header>
+
+<main>
+  <div class="band hero heist-hero" id="crack">
+    <div class="stack in">
+      <p class="serial">A live demonstration · <b>toy key, real mathematics</b></p>
+      <h1 class="display">Rob a <em>mint.</em></h1>
+      <p class="lede">Bitcoin ecash mints stamp every token with one secret key. Here is a small one. Your browser can work out its key and print money the mint will accept.</p>
+      <div class="field">
+        <label id="sizelabel">Size of the key</label>
+        <div class="pickrow" id="sizes" role="group" aria-labelledby="sizelabel"></div>
+      </div>
+      <div class="row">
+        <button class="btn foilbtn" id="go">Crack the key</button>
+        <button class="btn ghost" id="stop" hidden>Stop</button>
+      </div>
+      <p class="muted small" id="gonote">This mint is a toy that lives in this tab. Real keys are about 256 bits, far beyond any ordinary computer. A large quantum computer, or new mathematics, would not need to search.</p>
+    </div>
+    <div class="stack disc-side">
+      <div class="disc" id="disc">
+        <canvas id="web" role="img" aria-label="The key search: every arc is one trail your device walked"></canvas>
+        <div class="disc-core" aria-live="off"><span class="serial" id="coretop">Secret key</span><span class="numeral" id="corenum">?</span><span class="serial" id="corebottom">unknown</span></div>
+      </div>
+      <dl class="meter" id="meter">
+        <div><dt>Steps</dt><dd id="m-steps">0</dd></div>
+        <div><dt>Per second</dt><dd id="m-rate">…</dd></div>
+        <div><dt>Cores</dt><dd id="m-cores">…</dd></div>
+        <div><dt>Clock</dt><dd id="m-time">0.0 s</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <section id="stolen" class="act" hidden>
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">01 · The key</p>
+        <h2 class="h2">You have <em>the key.</em></h2>
+        <p class="keyline"><span>k&nbsp;=</span> <b id="k">…</b></p>
+        <p class="lede" id="stolenline"></p>
+        <div class="row"><button class="btn foilbtn" id="print">Print money</button><button class="btn ghost" id="again">Try a bigger key</button></div>
+      </div>
+      <div class="prose">
+        <p>The mint has to publish one number, K, so that people can check its tokens. K comes from the secret key k by a sum that is easy to do and hard to undo.</p>
+        <p>Your browser undid it. It walked many trails of points along the curve until two of them, drawn in red, ended at the same place. Two routes to one point make an equation, and the only unknown in it is k.</p>
+        <p>Nothing was broken into. The mint logged no attempt, because there was none to see.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="press" class="act" hidden>
+    <div class="grid2 pressgrid">
+      <div class="stack">
+        <p class="serial">02 · The press</p>
+        <h2 class="h2">Print <em>money.</em></h2>
+        <div class="printed"><span class="numeral" id="printed">0</span><span class="serial" id="printedunit">sats printed</span></div>
+        <p class="verdict" id="printverdict" aria-live="polite"></p>
+        <div class="mintview">
+          <p class="serial">What the mint sees</p>
+          <dl>
+            <div><dt>Signed for customers</dt><dd id="v-issued">0</dd></div>
+            <div><dt>Paid out at the counter</dt><dd id="v-redeemed">0</dd></div>
+            <div><dt>Forgeries caught</dt><dd id="v-refused">0</dd></div>
+            <div><dt>Last note checked</dt><dd id="v-last">none yet</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="pile" id="pile" aria-hidden="true"></div>
+    </div>
+    <div class="stack spot" id="spot" hidden>
+      <h3 class="h2">Spot the <em>forgery.</em></h3>
+      <p class="lede">The mint signed three of these notes. You forged the other three. Tap one you think is fake.</p>
+      <div class="notes" id="lineup"></div>
+      <p class="lede" id="spotline" aria-live="polite"></p>
+      <div class="row"><button class="btn foilbtn" id="onward" hidden>Now try a mint with no key</button></div>
+    </div>
+  </section>
+
+  <section id="zapping" class="act day" hidden>
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">03 · The other kind · <b>live on Mutinynet</b></p>
+        <h2 class="h2">Now rob <em>this one.</em></h2>
+        <p class="lede">This is the live Zapping mint. It has no key. Every note is a sealed entry on a public list, so there is nothing to work out. Your browser can try anyway.</p>
+        <div class="row"><button class="btn" id="rob">Try to rob it</button></div>
+        <div class="checks attempts" id="attempts"></div>
+        <p class="verdict" id="robverdict" aria-live="polite"></p>
+        <p class="prose muted" id="robdetail"></p>
+      </div>
+      <div class="sealbox medallion" title="Engraved from the live mint's seal hash.">
+        <canvas id="seal" role="img" aria-label="An engraving of the live mint's seal"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section id="loot" class="act" hidden>
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">04 · The getaway</p>
+        <h2 class="h2">Show your <em>loot.</em></h2>
+        <p class="lede">The rosette is drawn from the key you stole. Nobody else has this one.</p>
+        <div class="row"><button class="btn foilbtn" id="share">Share it</button><button class="btn ghost" id="save">Save the picture</button></div>
+        <p class="muted small" id="sharenote" aria-live="polite"></p>
+        <div class="prose">
+          <p>Zapping is open source, and every claim on this page is code you can read. If you enjoyed the robbery, a star helps the next person find it.</p>
+        </div>
+        <div class="row"><a class="btn ghost" href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">Star it on GitHub</a><a class="btn ghost" href="/play/">Get free test sats</a></div>
+      </div>
+      <canvas id="card" class="lootcard" width="1200" height="630" role="img" aria-label="Your robbery, as a picture"></canvas>
+    </div>
+  </section>
+
+  <section class="fine">
+    <div class="grid2">
+      <div class="stack">
+        <p class="serial">The small print</p>
+        <h2 class="h2">What is real <em>here,</em> and what is not.</h2>
+      </div>
+      <div class="stack faq">
+        <div><h3 class="h3">The scheme is real.</h3>
+          <p>The toy mint signs tokens the way Cashu's original keysets do: <a href="https://github.com/cashubtc/nuts/blob/main/00.md" target="_blank" rel="noopener">blind signatures</a> on a curve with the same equation as Bitcoin's, y² = x³ + 7. Only the numbers are smaller, and a real mint has one key for each note size instead of one for all.</p></div>
+        <div><h3 class="h3">The size is not.</h3>
+          <p>Every two extra bits double the search. At the speed of <span id="speedline">an ordinary laptop</span>, a 256-bit key would take about <b id="years">10²³ years</b>. Nobody can do this to a real mint today.</p></div>
+        <div><h3 class="h3">What would change that?</h3>
+          <p>Shor's algorithm. On a large enough quantum computer it computes the key directly instead of searching for it, and the size of the key hardly helps. No such machine exists yet, and nobody can say when one will. Ecash has an extra problem: when it happens, forged tokens look exactly like real ones.</p></div>
+        <div><h3 class="h3">Is this about one particular mint?</h3>
+          <p>No, and it is not a flaw anyone made. Newer Cashu keysets and Fedimint sign on another curve, BLS12-381, which the same algorithm breaks. Sharing the key among guardians does not help, because the public key is enough. The argument is in <a href="/paper/#3-break-analysis-of-deployed-ecash">section 3 of the whitepaper</a>.</p></div>
+        <div><h3 class="h3">What does Zapping not fix?</h3>
+          <p>The bitcoin behind a mint is still guarded by Bitcoin's own keys, and by whoever runs the mint. If SHA-256 falls, Zapping falls. A payment carries a proof of about 145 KB instead of a few hundred bytes. It runs on a test network only, and nobody outside the project has reviewed it yet.</p></div>
+        <div><h3 class="h3">What did this page send?</h3>
+          <p>Nothing, until you try to rob Zapping. That part reads the mint's public pages and sends two requests, both of which it refuses. The search, the press and the picture stay in this tab. The code is in <a href="https://github.com/codician-team/zapping/tree/main/site/js/heist" target="_blank" rel="noopener">site/js/heist</a> and <a href="https://github.com/codician-team/zapping/tree/main/heist" target="_blank" rel="noopener">heist</a>.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="row">
+    <p class="serial">Open-source software · MIT · offered as is · <a href="/legal/">no custody, no warranty</a> · test sats only</p>
+    <p class="serial"><a href="/">Home</a> · <a href="/play/">Wallet</a> · <a href="/audit/">Audit</a> · <a href="/paper/">Whitepaper</a> · <a href="/use-cases/">Use cases</a> · <a href="https://github.com/codician-team/zapping" target="_blank" rel="noopener">GitHub</a></p>
+  </div>
+</footer>
+
+<script type="module">
+import { start } from "/js/heist/page.js";
+start();
+</script>
+</body>
+</html>

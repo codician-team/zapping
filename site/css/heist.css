@@ -1,0 +1,118 @@
+/* The heist: the same security paper, at night. Everything the page shares
+   with the rest of the site comes from zap.css; the night palette only
+   swaps the inks. The section where the live mint appears is daylight. */
+
+.night {
+  color-scheme: dark;
+  --paper: #1b1340; --paper-deep: #140d31; --paper-lift: #271d55;
+  --ink: #f0eefa; --ink-soft: #b5abdd;
+  --teal: #46dcb6; --rose: #ff5c8d;
+  --line: rgba(233, 231, 242, 0.15); --line-strong: rgba(233, 231, 242, 0.38);
+}
+body.night::before {
+  background:
+    radial-gradient(1100px 760px at 80% 4%, rgba(124, 92, 255, 0.24), transparent 64%),
+    radial-gradient(900px 620px at -8% 62%, rgba(31, 211, 166, 0.09), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(233, 231, 242, 0.028) 0 1px, transparent 1px 4px),
+    #1b1340;
+}
+/* daylight again, and notes are always printed on light paper */
+.day, .night .note {
+  color-scheme: light;
+  --paper: #e9e7f2; --paper-deep: #dbd8ea; --paper-lift: #f5f4fb;
+  --ink: #1b1340; --ink-soft: #564c85; --teal: #0b7566; --rose: #d21d57;
+  --line: rgba(27, 19, 64, 0.16); --line-strong: rgba(27, 19, 64, 0.42);
+  color: var(--ink);
+}
+.day {
+  background:
+    repeating-linear-gradient(0deg, rgba(27, 19, 64, 0.022) 0 1px, transparent 1px 4px),
+    var(--paper);
+}
+
+.night .display em, .night .act:not(.day) .h2 em, .night .fine .h2 em {
+  /* the foil, lightened for lettering on ink, as on the banner */
+  background: linear-gradient(100deg, #ff9cc8 0%, #ffcf7a 34%, #7debc6 66%, #b4a4ff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0 0.08em 0.14em 0; font-weight: 500;
+}
+/* a night section on a daylight page */
+section.night { color: var(--ink); background: radial-gradient(1000px 700px at 80% 20%, rgba(124, 92, 255, 0.26), transparent 64%), radial-gradient(800px 520px at 0% 100%, rgba(31, 211, 166, 0.10), transparent 60%), repeating-linear-gradient(0deg, rgba(233, 231, 242, 0.028) 0 1px, transparent 1px 4px), #1b1340; }
+.heist-teaser .hero { padding: 0; }
+.heist-teaser .hero > .disc { justify-self: center; width: min(100%, 560px); }
+.heist-teaser .disc-core svg { width: 9cqw; color: rgba(240, 238, 250, 0.9); }
+.heist-teaser b { font: 600 0.92em var(--mono); font-stretch: 85%; color: var(--ink); }
+.small { font-size: 0.9rem; max-width: 52ch; }
+.act { scroll-margin-top: 0; animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* the one thing to press on each screen */
+.foilbtn { --fg: #1b1340; background: var(--foil); background-size: 220% 100%; border-color: transparent; font-weight: 700; box-shadow: 4px 4px 0 rgba(124, 92, 255, 0.5); }
+.foilbtn:hover { animation: sheen 3s linear infinite; box-shadow: 6px 6px 0 rgba(124, 92, 255, 0.6); }
+.foilbtn::after { display: none; }
+.foilbtn[disabled] { opacity: 1; background: var(--paper-lift); --fg: var(--ink-soft); }
+
+/* ------------------------------------------------ the search */
+.heist-hero { align-items: center; }
+.heist-hero .chip { display: inline-grid; gap: 6px; text-align: left; border-radius: 5px; padding: 11px 14px 10px; }
+.heist-hero .chip small { font: 500 0.6rem/1 var(--mono); letter-spacing: 0.04em; text-transform: none; opacity: 0.72; }
+.chip:disabled { cursor: default; opacity: 0.45; }
+.chip.on:disabled { opacity: 1; }
+.disc-side { justify-items: center; gap: 18px; min-width: 0; }
+.disc { position: relative; width: min(100%, 640px); aspect-ratio: 1; container-type: inline-size; }
+.disc canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.disc-core { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.3cqw; text-align: center; pointer-events: none; }
+.disc-core .numeral { font-size: 9.4cqw; line-height: 0.95; letter-spacing: -0.03em; }
+.disc-core .numeral.long { font: 600 2.5cqw/1.3 var(--mono); letter-spacing: 0.02em; }
+.disc-core .serial { font-size: max(8px, 1.55cqw); letter-spacing: 0.12em; }
+.meter { margin: 0; width: min(100%, 640px); display: grid; grid-template-columns: repeat(4, 1fr); border-block: 1px solid var(--line-strong); }
+.meter > div { padding: 12px 10px 12px 0; display: grid; gap: 7px; min-width: 0; }
+.meter dt, .mintview dt { font: 500 0.6rem/1.2 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+.meter dd { margin: 0; font: 600 clamp(0.8rem, 1.1vw, 1rem)/1 var(--mono); font-stretch: 85%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ------------------------------------------------ the key */
+.keyline { font: 500 clamp(1.05rem, 2.6vw, 1.9rem)/1.2 var(--mono); font-stretch: 80%; padding: 18px 0; border-block: 1px solid var(--line-strong); overflow-wrap: anywhere; }
+.keyline span { color: var(--ink-soft); }
+.keyline b { font-weight: 700; background: linear-gradient(100deg, #ff9cc8, #ffcf7a 34%, #7debc6 66%, #b4a4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ------------------------------------------------ the press */
+#press .verdict { font-size: clamp(1.7rem, 3.2vw, 2.8rem); line-height: 1.08; color: var(--ink); min-height: 2.2em; }
+.printed { display: grid; gap: 12px; }
+.printed .numeral { font-size: clamp(2.7rem, 7.4vw, 6.4rem); white-space: nowrap; letter-spacing: -0.04em; }
+.mintview { border: 1px solid var(--line-strong); border-radius: 4px; padding: 18px 20px 8px; background: rgba(20, 13, 49, 0.5); }
+.mintview dl { margin: 10px 0 0; }
+.mintview dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
+.mintview dd { margin: 0; font: 600 0.8rem/1.2 var(--mono); font-stretch: 85%; text-align: right; font-variant-numeric: tabular-nums; }
+.mintview dd.ok { color: var(--teal); }
+.pile { position: relative; width: min(100%, 620px); aspect-ratio: 1; justify-self: center; align-self: center; }
+.pile .note { position: absolute; width: 52%; left: 24%; top: 36%; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6); }
+.pile .note .denom, #lineup .note .denom { font-size: 19cqw; }
+.spot { margin-top: clamp(50px, 8vw, 110px); }
+#lineup .note { cursor: pointer; appearance: none; padding: 0; font: inherit; text-align: left; width: 100%; }
+#lineup .note[disabled] { cursor: default; }
+#lineup .note .truth { position: absolute; inset: auto 0 0 0; padding: 2.6cqw 6cqw 2.2cqw; font: 700 3.5cqw/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: #fff; background: var(--teal); animation: inkIn 0.5s cubic-bezier(0.6, 0, 0.2, 1) both; }
+#lineup .note.forged .truth { background: var(--rose); }
+#lineup .note.picked { outline: 3px solid #ffb23e; outline-offset: 4px; }
+#lineup .note.known .denom, #lineup .note.known .pos { transform: translateY(-7cqw); }
+
+/* ------------------------------------------------ the live mint */
+.attempts > div { grid-template-columns: 34px 1fr; }
+.attempts > div small { grid-column: 2; text-align: left; font-size: 0.7rem; line-height: 1.55; letter-spacing: 0; text-transform: none; margin: 0 !important; overflow-wrap: anywhere; }
+.attempts > div small:empty { display: none; }
+.attempts > div small q { color: var(--rose); font-weight: 600; quotes: "“" "”"; }
+.attempts:empty { display: none; }
+#zapping .verdict em { font-style: italic; }
+
+/* ------------------------------------------------ the picture, the small print */
+.lootcard { width: 100%; height: auto; aspect-ratio: 1200 / 630; border-radius: 5px; box-shadow: 0 0 0 1px var(--line-strong), 10px 12px 0 rgba(0, 0, 0, 0.25); }
+.fine { border-top: 1px solid var(--line-strong); }
+.fine .faq { gap: clamp(24px, 3vw, 36px); }
+.fine .faq > div { display: grid; gap: 8px; }
+.fine .faq p { max-width: 62ch; }
+.cmd { margin: 4px 0 0; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--paper-deep); overflow-x: auto; font: 500 0.78rem/1.5 var(--mono); font-stretch: 85%; }
+
+@media (max-width: 860px) {
+  .disc-side { order: 0; }
+  .meter { grid-template-columns: repeat(2, 1fr); }
+  .meter > div:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
+  .heist-hero .pickrow { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .pile { width: min(100%, 420px); }
+}

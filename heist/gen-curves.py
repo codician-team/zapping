@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Regenerate the heist's toy curves into site/js/heist/curves.js.
+
+Each toy curve has the same equation as secp256k1, y^2 = x^3 + 7, over a
+prime field F_p, and like secp256k1 it has a prime number of points, so every
+point but infinity generates the whole group. The only difference is size:
+32 to 64 bits instead of 256, small enough for a browser to search.
+
+Counting points: for p = 1 mod 3 the curve y^2 = x^3 + 7 has complex
+multiplication by the cube roots of unity, and its number of points is
+p + 1 - t for one of six traces t that come from writing p = a^2 + 3b^2
+(t = +-2a, +-(a + 3b), +-(a - 3b)). We find a and b with Cornacchia's
+algorithm and then keep the candidate n that is prime and kills G (nG = O).
+That last check is the proof: a prime n with nG = O means G has order n, so n
+divides the number of points, and only one multiple of n fits in the Hasse
+interval p + 1 +- 2 sqrt(p). Nothing here depends on the theory being right.
+
+The script also checks that p and n are prime, that n != p (an "anomalous"
+curve would fall to Smart's attack, which is no lesson about rho), and that
+the embedding degree is not tiny (which would open the MOV attack).
+
+Usage: python3 heist/gen-curves.py   (writes the file and prints a summary)
+"""
+import os
+import sys
+from math import isqrt
+
+SIZES = [32, 40, 48, 56, 64]
+B = 7  # the secp256k1 constant
+SMALL_PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41]
+
+
+def is_prime(n):
+    """Miller-Rabin with the first 13 primes as bases: exact below 3.3e24."""
+    if n < 2:
+        return False
+    for q in SMALL_PRIMES:
+        if n % q == 0:
+            return n == q
+    d, s = n - 1, 0
+    while d % 2 == 0:
+        d //= 2
+        s += 1
+    for a in SMALL_PRIMES:
+        x = pow(a, d, n)
+        if x in (1, n - 1):
+            continue
+        for _ in range(s - 1):
+            x = x * x % n
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+def sqrt_mod(a, p):
+    """Square root modulo p for p = 3 mod 4, or None."""
+    r = pow(a % p, (p + 1) // 4, p)
+    return r if r * r % p == a % p else None
+
+
+def cornacchia3(p):
+    """Return (a, b) with a^2 + 3b^2 = p."""
+    r0 = sqrt_mod(-3, p)
+    assert r0 is not None, "-3 is a square for every p = 1 mod 3"
+    limit = isqrt(p)
+    for r in (r0, p - r0):
+        x, y = p, r
+        while y > limit:
+            x, y = y, x % y
+        rest = p - y * y
+        if rest % 3 == 0:
+            b = isqrt(rest // 3)
+            if b * b * 3 == rest:
+                return y, b
+    raise AssertionError("no decomposition p = a^2 + 3b^2")
+
+
+# Affine points as (x, y), infinity as None.
+def add(P, Q, p):
+    if P is None:
+        return Q
+    if Q is None:
+        return P
+    (x1, y1), (x2, y2) = P, Q
+    if x1 == x2:
+        if (y1 + y2) % p == 0:
+            return None
+        lam = 3 * x1 * x1 * pow(2 * y1, -1, p) % p
+    else:
+        lam = (y2 - y1) * pow(x2 - x1, -1, p) % p
+    x3 = (lam * lam - x1 - x2) % p
+    return (x3, (lam * (x1 - x3) - y1) % p)
+
+
+def mul(k, P, p):
+    R = None
+    while k:
+        if k & 1:
+            R = add(R, P, p)
+        P = add(P, P, p)
+        k >>= 1
+    return R
+
+
+def generator(p):
+    """The point with the smallest x >= 1, with its even y (a 02 prefix)."""
+    x = 1
+    while True:
+        y = sqrt_mod(x ** 3 + B, p)
+        if y is not None and y != 0:
+            return (x, y if y % 2 == 0 else p - y)
+        x += 1
+
+
+def curve(bits):
+    """Largest suitable p that keeps n at exactly `bits` bits."""
+    p = (1 << bits) - (1 << (bits // 2 + 2))
+    p -= (p - 7) % 12  # p = 7 mod 12, as for secp256k1: 1 mod 3 and 3 mod 4
+    while True:
+        if is_prime(p):
+            G = generator(p)
+            a, b = cornacchia3(p)
+            for t in (2 * a, -2 * a, a + 3 * b, -(a + 3 * b), a - 3 * b, -(a - 3 * b)):
+                n = p + 1 - t
+                if n.bit_length() == bits and is_prime(n) and n != p and mul(n, G, p) is None:
+                    if all(pow(p, k, n) != 1 for k in range(1, 21)):
+                        return {"bits": bits, "p": p, "n": n, "gx": G[0], "gy": G[1]}
+        p -= 12
+
+
+def check(c):
+    p, n, G = c["p"], c["n"], (c["gx"], c["gy"])
+    assert is_prime(p) and is_prime(n) and n != p
+    assert n.bit_length() == c["bits"]
+    assert (G[1] * G[1] - G[0] ** 3 - B) % p == 0, "G on the curve"
+    assert mul(n, G, p) is None, "nG = O"
+    assert mul(n - 1, G, p) == (G[0], p - G[1]), "(n-1)G = -G"
+    assert (p + 1 - n) ** 2 <= 4 * p, "Hasse bound"
+
+
+HEADER = """// Toy curves for the heist, shaped like secp256k1.
+// Each is y^2 = x^3 + 7 over a prime field F_p, the same equation as Bitcoin's
+// curve, with a prime number n of points and a generator G. They are 32 to 64
+// bits instead of 256, so a browser can find a key on them by plain search.
+// `bits` is the bit length of n. Generated by heist/gen-curves.py, which
+// checks that p and n are prime, n != p and nG = O; do not edit by hand.
+
+"""
+
+FOOTER = """
+export function vault(bits) {
+  const v = VAULTS.find((x) => x.bits === Number(bits));
+  if (!v) throw new Error("no toy curve of " + bits + " bits; there are " + VAULTS.map((x) => x.bits).join(", "));
+  return v;
+}
+"""
+
+
+def main():
+    rows = []
+    for bits in SIZES:
+        c = curve(bits)
+        check(c)
+        rows.append(c)
+        print("%2d bits  p = %#x  n = %#x  n - p = %d" % (bits, c["p"], c["n"], c["n"] - c["p"]), file=sys.stderr)
+    out = HEADER + "export const VAULTS = Object.freeze([\n"
+    for c in rows:
+        out += "  Object.freeze({ bits: %d, p: %#xn, n: %#xn, gx: %#xn, gy: %#xn }),\n" % (
+            c["bits"], c["p"], c["n"], c["gx"], c["gy"])
+    out += "]);\n" + FOOTER
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "js", "heist", "curves.js")
+    with open(path, "w") as f:
+        f.write(out)
+    print("wrote " + os.path.normpath(path), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
