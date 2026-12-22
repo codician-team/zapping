@@ -2,7 +2,7 @@
 
 The Zapping project · zapp.ing
 
-**Version 1.3, 22 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.**
+**Version 1.4, 22 December 2026. Design document. A working mint at zapp.ing runs the token rules of Section 5, with hash-only zero-knowledge spend proofs, and takes test-network bitcoin in and out over Lightning (Mutinynet). The federation is designed, not built. Nothing here is peer reviewed.**
 
 ## Abstract
 
@@ -96,7 +96,7 @@ node        n  = H("zap/node" ‖ left ‖ right)
 
 R is any recent root. Fixing d to the tree's denomination means a commitment placed in the wrong tree can never be spent, so guardians do not need to check d when they append. Binding to the transaction stops an observer from lifting the proof onto a different one; Section 6 discusses how that binding is achieved inside a federation.
 
-The proof system is transparent and hash-based, configured for zero knowledge. It may be a STARK or a system of the Ligero family, such as Google's Longfellow [28]. In both, soundness needs no elliptic-curve assumption: the underlying interactive protocol is information-theoretically sound, and making it non-interactive relies on the hash behaving as a random oracle [24][12]. Two conditions keep the hash-only claim true. The prover's internal hash, used for its own Merkle commitments and challenges, must also be SHA-256, where several widely used provers default to newer arithmetic hashes. And zero knowledge must be switched on, which is not the default in every prover. On 8 December 2026 three provers met both conditions with SHA-256: Binius64, Plonky3 and Longfellow [29].
+The proof system is transparent and hash-based, configured for zero knowledge. It may be a STARK or a system of the Ligero family, such as Google's Longfellow [28]. In both, soundness needs no elliptic-curve assumption: the underlying interactive protocol is information-theoretically sound, and making it non-interactive relies on the hash behaving as a random oracle [24][12]. Two conditions keep the hash-only claim true. The prover's internal hash, used for its own Merkle commitments and challenges, must also be SHA-256, where several widely used provers default to newer arithmetic hashes. And zero knowledge must be switched on, which is not the default in every prover. On 8 December 2026 three provers met both conditions with SHA-256: Binius64, Plonky3 and Longfellow [29]. The mint at zapp.ing uses Plonky3.
 
 **Operations.**
 
@@ -192,6 +192,7 @@ Finding 4 bounds what steps 1–3 achieve. Tokens issued with a random blinding 
 - **Unforgeability.** A valid spend without an unspent logged commitment requires a hash collision or preimage, or a break of the proof system's soundness. There is no issuance key to steal, and no threshold of guardians holds one.
 - **Double spending.** Each note has one nullifier, and every honest guardian rejects repeats.
 - **Unlinkability.** The proof reveals nothing about which leaf is spent. Hash commitments are binding under collision resistance and hiding in the random-oracle model. Both properties are computational. This is weaker than the unconditional blinding of today's ecash.
+- **Strength of the proof in the running mint.** About 104 bits under the usual conjecture for proofs of this kind. Proven are about 59 bits by the established analysis, or 44 if the proof of work inside the proof is not counted [32]. That is enough for test coins and not for real money. A second statement built with the same tools reaches 100 proven bits for its weakest step, counting proof of work, with proofs twice as large (Section 16). A mint that holds real money should start from parameters like those.
 - **Timing.** Spending soon after minting, in a small tree, narrows the anonymity set. This is true of all ecash.
 - **Faulty guardians.** Up to f guardians can delay or reorder transactions. They cannot create tokens without a deposit or a valid proof. Beyond f the guarantees weaken: f + 1 can stall or attempt a split history, and a colluding 2f + 1 can append unbacked leaves, which are publicly countable, and take the reserves. Section 11 gives the thresholds and the federation's responses.
 
@@ -272,15 +273,15 @@ The last anchored root and the public history outlive the guardians. A holder ca
 
 ## 12. Expected costs
 
-These are expectations drawn from published benchmarks of neighbouring statements, collected in a companion survey [29]. We have not measured our own statement.
+The proof figures marked "measured" are for our own statement at tree depth 20, with Plonky3, on one thread of an Apple M4 Max laptop [32]. The rest are expectations, drawn from published benchmarks of neighbouring statements that a companion survey collects [29]. Nothing has been measured on a phone.
 
 | Item | Deployed ecash | Keyless federation |
 |---|---|---|
-| Spend message | A few hundred bytes | Roughly 140–450 KB per proof, depending on the prover [27][28] |
-| Wallet work per spend | Negligible | One proof; 70–270 ms on laptop-class processors in published data, probably under a second on a recent phone, not yet measured |
-| Wallet memory while proving | Negligible | Tens of MB to about 400 MB, depending on the prover |
+| Spend message | A few hundred bytes | Measured: about 145 KB per proof. Published for other provers: roughly 140–450 KB [27][28] |
+| Wallet work per spend | Negligible | Measured: one proof, about 1 s in a browser's WebAssembly and 0.23 s in native code |
+| Wallet memory while proving | Negligible | Measured: 172 MB in WebAssembly. Other provers: tens of MB to about 400 MB |
 | Wallet state | Its own tokens | Its notes plus the leaf list, kept in sync |
-| Guardian work per spend | One curve multiplication or pairing check | One proof verification of tens of milliseconds, by every guardian |
+| Guardian work per spend | One curve multiplication or pairing check | Measured: one proof verification, 1.4 ms in native code, by every guardian |
 | Guardian storage | Small records | Every proof, on every guardian |
 | Guardian signatures | 64 bytes | About 8–17 KB each |
 | Fee and anti-spam | Optional fee | A fee per input and a small proof-of-work stamp on every submission |
@@ -289,13 +290,13 @@ These are expectations drawn from published benchmarks of neighbouring statement
 | Offline hand-off | Tiny token | Small note; proof made at spend |
 | Supply audit | Internal; blind to forgery | Public; auditor verifies every proof |
 
-Using SHA-256 inside the proof is slower than a proof-friendly hash. We accept that cost to avoid a younger assumption, and will measure it.
+Using SHA-256 inside the proof is slower than a proof-friendly hash. We accept that cost to avoid a younger assumption.
 
 Our statement is 43 SHA-256 compressions at tree depth 20 and 67 at depth 32. Size and speed pull in different directions among the provers that qualify [29]:
 
 - **Binius64** is the fastest in the Ethereum Foundation's client-side benchmark: 67 ms, 425 KB and 260 MB for 33 compressions in zero knowledge, at 96 bits of security [27].
 - **Longfellow** has the smallest proofs: 138 KB, 134 ms and 42 MiB for a complete credential presentation, a statement of similar weight, and about 4 ms per SHA-256 compression on one core [28]. Its SHA-256-only version is not final.
-- **Plonky3** has no published figure for SHA-256 in zero knowledge.
+- **Plonky3** had no published figure for SHA-256 in zero knowledge, so we measured it: 145 KB, 229 ms and 178 MB for our 43 compressions, on one thread, at 104 conjectured bits [32].
 
 A recent survey gives 50–200 KB as a rough figure for STARK proofs [11]. That holds only for the smallest of these. No hash-based zero-knowledge prover in the published data is near 45 KB.
 
@@ -320,7 +321,7 @@ The keyless concept is 27 years old. We claim only the application to a Bitcoin 
 - How much of an existing federation's code, custody above all, can be reused safely once its core is changed.
 - Receiving a Lightning payment while the receiver is offline.
 - Private path retrieval without downloading the full leaf list.
-- The choice of prover, and concrete post-quantum security parameters for it. The fastest published figures are at 96 bits.
+- The choice of prover, and concrete post-quantum security parameters for it. The fastest published figures are at 96 bits. The running mint uses Plonky3 at 104 conjectured and about 59 proven bits, which is too little for real money.
 - History growth, and whether per-epoch proof aggregation is worth its complexity.
 - Hidden amounts, which need in-proof arithmetic and complicate the supply count.
 - A penalty for guardians that a neutral party can enforce. Bitcoin offers no such party, so the design relies on public identity, the supply cap and fault proofs.
@@ -336,7 +337,7 @@ The keyless concept is 27 years old. We claim only the application to a Bitcoin 
 Hypotheses, with thresholds to be fixed before measurement:
 
 - **H1.** A mid-range phone produces a spend proof in a few seconds. Published phone measurements of a comparable statement are under one second [28]; our statement has not been measured on a phone.
-- **H2.** A proof of our exact statement, at the security level we fix, is at most 450 KB with every qualifying prover and at most 200 KB with at least one.
+- **H2.** A proof of our exact statement, at the security level we fix, is at most 450 KB with every qualifying prover and at most 200 KB with at least one. The second half holds: 145 KB with Plonky3, at 104 conjectured bits. The other two provers have not been measured.
 - **H3.** An independent auditor replaying the public history reproduces the federation's stated supply.
 - **H4.** A seed-derivation rescue proof is feasible for at least one deployed wallet.
 - **H5.** A four-guardian test federation processes keyless spends with verification taking tens of milliseconds per guardian.
@@ -348,7 +349,7 @@ If H1 fails badly, the project narrows to desktop wallets and automated agents, 
 Milestones:
 
 1. Publish this design and seek review from Fedimint and Cashu developers and from cryptographers.
-2. Reference circuit and benchmarks on Binius64, Longfellow and Plonky3: proof size, memory, and proving time on a laptop and on a phone.
+2. Reference circuit and benchmarks on Binius64, Longfellow and Plonky3: proof size, memory, and proving time on a laptop and on a phone. Done for Plonky3 on a laptop.
 3. Prototype: a keyless module and command-line client inside unmodified Fedimint, on a test federation whose guardians the authors run, on a test network.
 4. Draft specification for hash-derived blinding factors and rescue proofs in existing mints.
 5. Our federation: digest-bound transactions, proof-sized transactions, hash-based guardian signatures and the guardrails of Section 11, starting from Fedimint's code.
@@ -362,6 +363,8 @@ The spend proof of Section 5 says: one entry on this public list is mine, here i
 Version 0.2 of the software runs anonymous polls at zapp.ing on the same proof, with no change to the circuit. A ballot is a note of denomination 1 whose condition field c holds the name of one poll, so that it is valid there and nowhere else. The transaction digest m is replaced by a hash of the exact question and the voter's encrypted answer. The nullifier stops a second vote. The list is closed before voting starts, so that everyone proves membership of the same set, and a result is published only when at least half the list has voted, and never fewer than three. Names, questions and answers are encrypted with a key that stays in the link and never reaches the server. Every participant recounts the poll from the proofs. The protocol, with what it does not protect against, is in the repository [31].
 
 Anonymous group signals of this kind are not new. Semaphore made them practical, with elliptic-curve proofs a few hundred bytes long that a blockchain can check. A hash-only proof is about 145 KB and is not made for that. What it offers is the absence of a curve and of a setup ceremony. Polls also give the proof system more use, and more scrutiny, than test-network money can, before anyone relies on it for either.
+
+In a poll, an entry on the list belongs to that poll alone. Version 0.3 adds a second statement that lifts this limit, as a library for other applications. One identity goes on a list once, and gives a separate one-time code in every scope: the code is SHA256(s ‖ t), where s is derived from the secret and t from the name of the scope. Nobody can connect two codes without the secret. This is the shape Semaphore made familiar, here from SHA-256 alone. It uses a larger field and more queries than the spend proof, for 100 proven bits in the weakest step (about 99 with all steps added up, 89 without counting proof of work) and 128 conjectured. The price is a proof of about 295 KB. The mint and the polls do not use it yet. Its specification is public, with test vectors [33], and an independent implementation of the hashing in Python agrees with them. No person outside the project has reviewed either statement.
 
 ## 17. Conclusion
 
@@ -400,3 +403,5 @@ Ecash gives Bitcoin its strongest privacy and its quietest failure mode, and a f
 29. Zapping: Spend-Proof Survey and Estimate. Companion document, `PROVER_SURVEY.md`, 8 December 2026.
 30. Drake, Sanso. [A security warning about the BN254 curve](https://blog.ethereum.org/2026/12/06/bn254-security-warning). Ethereum Foundation Blog, 6 December 2026.
 31. Zapping: [Anonymous polls](https://github.com/codician-team/zapping/blob/main/docs/POLLS.md). Protocol and limits, December 2026.
+32. Zapping: [Spend proof: measured results](https://github.com/codician-team/zapping/blob/main/prover/RESULTS.md). Parameters, measurements and the security calculation, December 2026.
+33. Zapping: [Membership proof specification](https://github.com/codician-team/zapping/blob/main/docs/MEMBERSHIP.md), December 2026.
