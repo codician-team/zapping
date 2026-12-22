@@ -80,9 +80,35 @@ async function leavesOf(d) {
   }
 }
 
+// New notes are written down before the mint is asked for them, because its
+// answer can get lost: a closed tab, a dropped connection. The answer makes
+// them ours and a refusal removes them. With neither, watch() finds out what
+// happened. `own` are our notes that the same transaction spends.
+const inFlight = new Set();
+async function askFor(fresh, send, own = [], where = "notes") {
+  const cms = new Set(fresh.map((n) => n.cm)), from = own.map((n) => n.cm);
+  // by commitment, because another tab may have replaced the list meanwhile
+  const without = () => purse[where].filter((n) => !cms.has(n.cm));
+  fresh.forEach((n) => { n.state = "asked"; n.from = from; inFlight.add(n.cm); });
+  purse[where] = [...without(), ...fresh]; save();
+  try {
+    const res = await send();
+    fresh.forEach((n, i) => { n.index = res.outputs[i].index; n.state = "ok"; delete n.from; });
+    purse[where] = [...without(), ...fresh]; drop(from); save();
+    return res;
+  } catch (err) {
+    if (err.status >= 400 && err.status < 500) { purse[where] = without(); save(); }
+    throw err;
+  } finally { cms.forEach((cm) => inFlight.delete(cm)); }
+}
+// These notes of ours are spent.
+function drop(cms) { purse.notes.forEach((n) => { if (cms.includes(n.cm)) n.state = "gone"; }); tidy(); }
+
 // Spend `ins` (our notes, or notes from a link: { d, s, rho, index, cond?, wit? })
 // into `outs` ({ d, cm }), with one proof per input bound to the transaction.
 // `opts.extra` binds more (a payout's invoice); `opts.body` adds fields.
+// `opts.fresh` are the notes behind `outs` when they are ours to keep (see
+// askFor), with `opts.own` and `opts.where`.
 async function spend(kind, ins, outs, opts = {}) {
   if (ins.length > maxIn()) throw new Error("A transaction spends at most " + maxIn() + " notes.");
   tell("Downloading the trees…");
@@ -109,7 +135,9 @@ async function spend(kind, ins, outs, opts = {}) {
     if (ins[k].cond) { x.cond = ins[k].cond; x.wit = ins[k].wit || {}; }
     return x;
   });
-  const res = await postTx({ kind, ...(opts.body || {}), inputs, outputs: outs }, rules.stampBits[kind], progress(), { proofs });
+  const send = () => postTx({ kind, ...(opts.body || {}), inputs, outputs: outs }, rules.stampBits[kind], progress(), { proofs });
+  if (opts.onSend) opts.onSend();
+  const res = await (opts.fresh ? askFor(opts.fresh, send, opts.own, opts.where) : send());
   res.proving = { count: ins.length, ms: proving };
   return res;
 }
@@ -118,10 +146,8 @@ const proofLine = (r) => r.proving && r.proving.count ? " Proved " + plural(r.pr
 // Swap our notes `ins` for fresh notes of denominations `ds`.
 async function swapNotes(ins, ds) {
   const outs = ds.map((d) => newNote(d));
-  const res = await spend("swap", ins, outs.map(outOf));
-  ins.forEach((n) => { n.state = "gone"; });
-  outs.forEach((n, i) => { n.index = res.outputs[i].index; n.state = "ok"; });
-  purse.notes.push(...outs); tidy(); pushState({ ...res.state, recent: [] });
+  const res = await spend("swap", ins, outs.map(outOf), { fresh: outs, own: ins });
+  pushState({ ...res.state, recent: [] });
   return { outs, res };
 }
 
@@ -257,11 +283,16 @@ export async function payOut(bolt11) {
   let res;
   try {
     tell("Paying " + fmt(q.amount) + " sats over Lightning…");
-    res = await spend("withdraw", ins, change.map(outOf), { extra: q.extra, body: { bolt11: bolt11.trim() } });
+    res = await spend("withdraw", ins, change.map(outOf), { extra: q.extra, body: { bolt11: bolt11.trim() }, onSend: () => { entry.sent = Date.now(); save(); } });
   } catch (err) {
-    ins.forEach((n) => { if (n.state === "held") n.state = "ok"; });
-    purse.notes = purse.notes.filter((n) => !change.includes(n));
-    entry.state = "failed"; entry.reason = err.message;
+    // No clear refusal: the mint may have paid although its answer got lost.
+    // Keep the notes held and the change written down; checkPayouts asks.
+    if (!(err.status >= 400 && err.status < 500) && entry.sent) {
+      say("Payout not confirmed", "The connection was lost before the mint answered. Your notes are held until it says whether it paid; this page asks again.");
+      changed();
+      return { pending: true, id: entry.id };
+    }
+    freePayout(entry, err.message);
     say("Payout failed", err.message, true);
     throw err;
   }
@@ -279,6 +310,12 @@ function finishPayout(entry, outputs, fee) {
   (outputs || []).forEach((o) => { const n = purse.notes.find((x) => x.cm === o.cm); if (n) { n.index = o.index; n.state = "ok"; } });
   tidy();
 }
+// The mint did not pay: the notes are ours to spend again.
+function freePayout(entry, reason) {
+  entry.state = "failed"; entry.reason = reason;
+  purse.notes.forEach((n) => { if (entry.ins.includes(n.cm) && n.state === "held") n.state = "ok"; });
+  purse.notes = purse.notes.filter((n) => !entry.change.includes(n.cm));
+}
 // Payouts left in flight (a closed tab, a slow route) are settled here.
 export async function checkPayouts() {
   for (const e of purse.lnOut.filter((x) => x.state === "sending")) {
@@ -286,21 +323,25 @@ export async function checkPayouts() {
       const st = await getJSON("/api/withdrawal?id=" + e.id);
       if (st.state === "done") { finishPayout(e, st.outputs, st.fee_paid); say("Paid out " + fmt(e.amount) + " sats over Lightning", "The payment went through; the held notes are now spent."); changed(); }
       else if (st.state === "failed") {
-        e.state = "failed";
-        purse.notes.forEach((n) => { if (e.ins.includes(n.cm) && n.state === "held") n.state = "ok"; });
-        purse.notes = purse.notes.filter((n) => !e.change.includes(n.cm));
+        freePayout(e, st.reason);
         say("Payout failed", "The node could not pay the invoice. Your notes were not spent.", true); changed();
       }
-    } catch { /* try again later */ }
+    } catch (err) {
+      // The mint has never heard of it, and a request still on its way would
+      // have arrived by now: it was not paid.
+      if (err.status === 404 && Date.now() - (e.sent || e.at) > 300000) {
+        freePayout(e, "the request never reached the mint");
+        say("Payout failed", "The request never reached the mint. Your notes were not spent.", true); changed();
+      } // otherwise try again later
+    }
   }
 }
 
 // ---------------------------------------------------------------- basic operations
 export async function faucet(amount = 21) {
   const notes = split(amount).map((d) => newNote(d));
-  const res = await postTx({ kind: "faucet", outputs: notes.map(outOf) }, rules.stampBits.faucet, progress());
-  res.outputs.forEach((o, i) => { notes[i].index = o.index; notes[i].state = "ok"; });
-  purse.notes.push(...notes); pushState({ ...res.state, recent: [] });
+  const res = await askFor(notes, () => postTx({ kind: "faucet", outputs: notes.map(outOf) }, rules.stampBits.faucet, progress()));
+  pushState({ ...res.state, recent: [] });
   say("Got " + fmt(amount) + " free test sats",
     "A gift from the sats the mint's node holds beyond what notes already claim. Your browser made " + plural(notes.length, "secret") + ", hashed each into a commitment, and the mint added them to its trees at " +
     notes.map((n) => "tree " + n.d + " leaf #" + n.index).join(", ") + ". " + workLine(res.work));
@@ -325,9 +366,8 @@ export async function claim(token) {
   let res = null;
   for (const batch of chunks(notes, maxIn())) {
     const fresh = split(batch.reduce((n, x) => n + x.d, 0)).map((d) => newNote(d));
-    res = await spend("swap", batch, fresh.map(outOf));
-    res.outputs.forEach((o, i) => { fresh[i].index = o.index; fresh[i].state = "ok"; });
-    purse.notes.push(...fresh); mine.push(...fresh); pushState({ ...res.state, recent: [] });
+    res = await spend("swap", batch, fresh.map(outOf), { fresh });
+    mine.push(...fresh); pushState({ ...res.state, recent: [] });
   }
   say("Claimed " + fmt(total), "Swapped the received notes for fresh ones only this browser can open. The sender's copies are now worthless: their one-time codes are on the mint's list." + proofLine(res) + " " + workLine(res.work));
   changed(mine.map((n) => n.cm));
@@ -431,16 +471,26 @@ export async function tipJar(id, amount) {
 
 // ---------------------------------------------------------------- watching
 // Envelopes we sealed (payment codes, tip jars) become ours when someone fills
-// them. Ask the mint in batches.
+// them. So do notes we asked for whose answer got lost, if the mint made them;
+// if it still has not after a day, it never will. Ask the mint in batches.
 export async function watch() {
-  const waiting = [...purse.notes, ...purse.charity].filter((n) => n.state === "pending" || n.state === "jar");
-  const got = [];
+  const waiting = [...purse.notes, ...purse.charity].filter((n) => n.state === "pending" || n.state === "jar" || (n.state === "asked" && !inFlight.has(n.cm)));
+  const got = [], late = [];
+  let never = false;
   for (let i = 0; i < waiting.length; i += 64) {
     const batch = waiting.slice(i, i + 64);
     try {
       const r = await getJSON("/api/found?cm=" + batch.map((n) => n.cm).join(","));
-      for (const n of batch) if (r.found[n.cm]) { n.index = r.found[n.cm].index; n.state = "ok"; got.push(n); }
+      for (const n of batch) {
+        if (r.found[n.cm]) { if (n.state === "asked") { late.push(n); drop(n.from || []); delete n.from; } else got.push(n); n.index = r.found[n.cm].index; n.state = "ok"; }
+        else if (n.state === "asked" && Date.now() - n.at > 86400000) { n.state = "gone"; never = true; }
+      }
     } catch { /* try again next time */ }
+  }
+  if (never) { tidy(); purse.charity = purse.charity.filter((n) => n.state !== "gone"); save(); }
+  if (late.length) {
+    say("Found " + fmt(late.reduce((n, x) => n + x.d, 0)) + " sats", "The mint had made " + plural(late.length, "note") + " for you, but its answer never arrived here. Nothing was lost.");
+    changed(late.map((n) => n.cm));
   }
   if (got.length) {
     const tips = got.filter((n) => n.via === "jar"), paid = got.filter((n) => n.via !== "jar");
@@ -449,7 +499,7 @@ export async function watch() {
     changed(got.map((n) => n.cm));
     for (const jar of purse.jars) if (tips.some((n) => n.jar === jar.id)) topUpJar(jar).catch(() => {});
   }
-  return got;
+  return [...got, ...late];
 }
 
 // ---------------------------------------------------------------- refundable deposits
@@ -485,11 +535,10 @@ export async function spendDeposit(dep, role) {
   const wit = role === "host" ? { pre: [dep.p] } : role === "charity" ? { pre: dep.released ? [dep.p] : [], own: [dep.wb] } : { own: [dep.ws] };
   const out = newNote(dep.amount);
   try {
-    const res = await spend("swap", [{ d: dep.amount, index: dep.index, s: dep.s, rho: dep.rho, cond: dep.cond, wit }], [outOf(out)]);
-    out.index = res.outputs[0].index; out.state = "ok";
-    if (role === "charity") { purse.charity.push(out); dep.state = "slashed"; say("The charity collected " + fmt(dep.amount), "The mint checked the host's secret and the charity's key against the note's condition and let it through. " + workLine(res.work)); }
-    else if (role === "sender") { purse.notes.push(out); dep.state = "refunded"; say("Deposit refunded: " + fmt(dep.amount), "The refund time has passed, so the sender's key alone was enough. " + workLine(res.work)); }
-    else { purse.notes.push(out); dep.state = "taken"; say("The host collected " + fmt(dep.amount), "This should not happen."); }
+    const res = await spend("swap", [{ d: dep.amount, index: dep.index, s: dep.s, rho: dep.rho, cond: dep.cond, wit }], [outOf(out)], { fresh: [out], where: role === "charity" ? "charity" : "notes" });
+    if (role === "charity") { dep.state = "slashed"; say("The charity collected " + fmt(dep.amount), "The mint checked the host's secret and the charity's key against the note's condition and let it through. " + workLine(res.work)); }
+    else if (role === "sender") { dep.state = "refunded"; say("Deposit refunded: " + fmt(dep.amount), "The refund time has passed, so the sender's key alone was enough. " + workLine(res.work)); }
+    else { dep.state = "taken"; say("The host collected " + fmt(dep.amount), "This should not happen."); }
     pushState({ ...res.state, recent: [] });
     changed([out.cm]);
     return { ok: true };
@@ -540,9 +589,8 @@ export async function openLucky(notes) {
     const pickOne = left[Math.floor(Math.random() * left.length)];
     const mine = split(pickOne.d).map((d) => newNote(d));
     try {
-      const res = await spend("swap", [pickOne], mine.map(outOf));
-      res.outputs.forEach((o, i) => { mine[i].index = o.index; mine[i].state = "ok"; });
-      purse.notes.push(...mine); pushState({ ...res.state, recent: [] });
+      const res = await spend("swap", [pickOne], mine.map(outOf), { fresh: mine });
+      pushState({ ...res.state, recent: [] });
       say("Caught " + fmt(pickOne.d) + " sats from a lucky envelope", "Swapped the share for a fresh note only this browser can open." + proofLine(res));
       changed(mine.map((n) => n.cm));
       return { got: pickOne.d, left: left.length - 1, of: notes.length };
@@ -576,14 +624,13 @@ export async function solveRiddle(token, answer) {
   let res = null;
   for (const batch of chunks(token.n, maxIn())) {
     const fresh = split(batch.reduce((n, x) => n + x.d, 0)).map((d) => newNote(d));
-    try { res = await spend("swap", batch.map((n) => ({ ...n, cond: token.c, wit: { pre: [p] } })), fresh.map(outOf)); }
+    try { res = await spend("swap", batch.map((n) => ({ ...n, cond: token.c, wit: { pre: [p] } })), fresh.map(outOf), { fresh }); }
     catch (err) {
       if (err.status === 403) throw Object.assign(new Error("Not the answer. The mint checked it and kept the sats locked."), { wrong: true });
       if (err.status === 409) throw new Error("Someone solved it first.");
       throw err;
     }
-    res.outputs.forEach((o, i) => { fresh[i].index = o.index; fresh[i].state = "ok"; });
-    purse.notes.push(...fresh); mine.push(...fresh); pushState({ ...res.state, recent: [] });
+    mine.push(...fresh); pushState({ ...res.state, recent: [] });
   }
   const got = mine.reduce((n, x) => n + x.d, 0);
   say("Solved a riddle: " + fmt(got) + " sats", "The answer's hash opened the lock; the mint never saw the answer itself, only a hash of it." + proofLine(res));
@@ -617,14 +664,13 @@ export async function openPocket(token, k) {
   const n = token.n[k];
   const fresh = newNote(n.d);
   let res;
-  try { res = await spend("swap", [{ d: n.d, s: n.s, rho: n.rho, index: n.index, cond: n.cond, wit: { own: [token.k] } }], [outOf(fresh)]); }
+  try { res = await spend("swap", [{ d: n.d, s: n.s, rho: n.rho, index: n.index, cond: n.cond, wit: { own: [token.k] } }], [outOf(fresh)], { fresh: [fresh] }); }
   catch (err) {
     if (err.status === 403) throw new Error("Not yet. This one opens " + new Date(n.after * 1000).toLocaleString() + ".");
     if (err.status === 409) throw new Error("Already opened.");
     throw err;
   }
-  fresh.index = res.outputs[0].index; fresh.state = "ok";
-  purse.notes.push(fresh); pushState({ ...res.state, recent: [] });
+  pushState({ ...res.state, recent: [] });
   say("Opened pocket money: " + fmt(n.d) + " sats", "The mint checked the child's key and the date, both sealed into the note." + proofLine(res));
   changed([fresh.cm]);
   return n.d;
